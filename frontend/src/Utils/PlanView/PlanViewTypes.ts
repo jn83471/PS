@@ -20,3 +20,17 @@ export type PlanViewRow = {
 
     [key: string]: any
 }
+
+export type PlantCatalogItem = {
+    id: number
+    name: string
+    status?: boolean
+}
+
+export type MachineCatalogItem = {
+    id: number
+    PlantId: number
+    machineCode: string
+    status?: boolean
+    plant?: PlantCatalogItem
+}
