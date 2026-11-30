@@ -4,7 +4,6 @@ import type { GridColDef } from "@mui/x-data-grid"
 import { useQuery } from "@tanstack/react-query"
 
 import { GetPlanView } from "../../../api/PlanApi"
-
 import { GetMachines } from "../../../api/MachineApis"
 
 import { createPlanviewColumns } from "../../../Utils/PlanView/CreatePlanViewColumn"
@@ -15,15 +14,14 @@ import type {
     PlanViewRow
 } from "../../../Utils/PlanView/PlanViewTypes"
 
-import { isMobile, isTabletOnly } from "../../../Utils/Media"
+import {
+    isMobile,
+    isTabletOnly
+} from "../../../Utils/Media"
 
 import { PlanViewDesktop } from "./PlanViewDesktop"
 import { PlanViewMobile } from "./PlanViewMobile"
 
-/*
- * Normaliza los códigos de línea para evitar problemas
- * por espacios o diferencias entre mayúsculas y minúsculas.
- */
 const normalizeMachineCode = (
     value: unknown
 ): string => {
@@ -37,8 +35,9 @@ export const PlanView = () => {
         useState<number>(0)
 
     /*
-     * Aunque la variable se llama machine, almacena
-     * el nombre de línea, es decir, row.Line.
+     * Aunque la variable se llama machine,
+     * almacena el nombre de línea,
+     * es decir, row.Line.
      */
     const [machine, setMachine] =
         useState<string>("")
@@ -46,20 +45,23 @@ export const PlanView = () => {
     /*
      * Planta seleccionada.
      *
-     * Un valor vacío representa todas las plantas.
+     * Un valor vacío representa
+     * todas las plantas.
      */
     const [plant, setPlant] =
         useState<string>("")
 
     /*
-     * Controla si los registros deben agruparse
-     * por Shift y Shortpart.
+     * Controla si los registros deben
+     * agruparse por Shift y Shortpart.
      */
     const [summarize, setSummarize] =
         useState<boolean>(false)
 
     const [fecha, setFecha] =
-        useState<Dayjs | null>(dayjs())
+        useState<Dayjs | null>(
+            dayjs()
+        )
 
     /*
      * Consulta del PlanView.
@@ -72,13 +74,17 @@ export const PlanView = () => {
     } = useQuery({
         queryKey: [
             "PlanView",
-            fecha?.format("YYYY-MM-DD"),
+            fecha?.format(
+                "YYYY-MM-DD"
+            ),
             shift
         ],
 
         queryFn: () =>
             GetPlanView(
-                fecha?.format("YYYY-MM-DD"),
+                fecha?.format(
+                    "YYYY-MM-DD"
+                ),
                 shift
             ),
 
@@ -88,16 +94,6 @@ export const PlanView = () => {
 
     /*
      * Consulta del catálogo de líneas.
-     *
-     * El catálogo permite relacionar:
-     *
-     * data.plan[].machine
-     * con
-     * machineCatalog[].machineCode
-     *
-     * y obtener la planta mediante:
-     *
-     * machineCatalog[].plant.name
      */
     const {
         data: machinesResponse,
@@ -112,29 +108,17 @@ export const PlanView = () => {
         queryFn: GetMachines,
 
         retry: false,
-
-        /*
-         * El catálogo no necesita actualizarse
-         * cada 30 segundos.
-         */
         staleTime: 5 * 60 * 1000
     })
 
     /*
-     * Normaliza la respuesta del endpoint de líneas.
-     *
-     * Soporta estos formatos:
-     *
-     * 1. [...]
-     *
-     * 2. { machines: [...] }
-     *
-     * 3. { machine: [...] }
-     *
-     * 4. { data: [...] }
+     * Normaliza los posibles formatos
+     * de respuesta de GetMachines.
      */
     const machineCatalog =
-        useMemo<MachineCatalogItem[]>(() => {
+        useMemo<
+            MachineCatalogItem[]
+        >(() => {
             if (
                 Array.isArray(
                     machinesResponse
@@ -149,7 +133,8 @@ export const PlanView = () => {
                     machinesResponse.machines
                 )
             ) {
-                return machinesResponse.machines
+                return machinesResponse
+                    .machines
             }
 
             if (
@@ -158,7 +143,8 @@ export const PlanView = () => {
                     machinesResponse.machine
                 )
             ) {
-                return machinesResponse.machine
+                return machinesResponse
+                    .machine
             }
 
             if (
@@ -167,26 +153,20 @@ export const PlanView = () => {
                     machinesResponse.data
                 )
             ) {
-                return machinesResponse.data
+                return machinesResponse
+                    .data
             }
 
             return []
         }, [machinesResponse])
 
     /*
-     * Crea un índice para encontrar rápidamente
-     * el registro del catálogo por machineCode.
+     * Índice de máquinas por código.
      *
      * Ejemplo:
      *
-     * "C002" => {
-     *     machineCode: "C002",
-     *     PlantId: 3,
-     *     plant: {
-     *         id: 3,
-     *         name: "Planta 4"
-     *     }
-     * }
+     * C002 -> registro de máquina
+     *         -> Planta 4
      */
     const machineCatalogByCode =
         useMemo(() => {
@@ -196,50 +176,44 @@ export const PlanView = () => {
                     MachineCatalogItem
                 >()
 
-            machineCatalog.forEach(item => {
-                const machineCode =
-                    normalizeMachineCode(
-                        item.machineCode
+            machineCatalog.forEach(
+                item => {
+                    const machineCode =
+                        normalizeMachineCode(
+                            item.machineCode
+                        )
+
+                    if (
+                        machineCode === ""
+                    ) {
+                        return
+                    }
+
+                    if (
+                        item.status === false
+                    ) {
+                        return
+                    }
+
+                    if (
+                        item.plant?.status ===
+                        false
+                    ) {
+                        return
+                    }
+
+                    catalogMap.set(
+                        machineCode,
+                        item
                     )
-
-                if (machineCode === "") {
-                    return
                 }
-
-                /*
-                 * Si la línea tiene status false,
-                 * no se utiliza en los filtros.
-                 *
-                 * Si status no viene informado,
-                 * se considera válida.
-                 */
-                if (item.status === false) {
-                    return
-                }
-
-                /*
-                 * Si la planta está inactiva,
-                 * tampoco se utiliza.
-                 */
-                if (
-                    item.plant?.status ===
-                    false
-                ) {
-                    return
-                }
-
-                catalogMap.set(
-                    machineCode,
-                    item
-                )
-            })
+            )
 
             return catalogMap
         }, [machineCatalog])
 
     /*
-     * Obtiene únicamente las plantas que tienen
-     * al menos una línea presente en data.plan.
+     * Plantas disponibles en el plan.
      */
     const plants =
         useMemo<string[]>(() => {
@@ -269,7 +243,9 @@ export const PlanView = () => {
                                 ?.name ?? ""
                         ).trim()
 
-                    if (plantName !== "") {
+                    if (
+                        plantName !== ""
+                    ) {
                         availablePlants.add(
                             plantName
                         )
@@ -288,13 +264,10 @@ export const PlanView = () => {
         ])
 
     /*
-     * Genera las opciones del selector de líneas.
+     * Líneas disponibles.
      *
-     * Si no hay una planta seleccionada, muestra
-     * todas las líneas disponibles.
-     *
-     * Si existe una planta seleccionada, sólo
-     * muestra las líneas pertenecientes a esa planta.
+     * Si hay una planta seleccionada,
+     * únicamente incluye sus líneas.
      */
     const machines =
         useMemo<string[]>(() => {
@@ -324,11 +297,6 @@ export const PlanView = () => {
                                 ?.name ?? ""
                         ).trim()
 
-                    /*
-                     * Cuando hay una planta seleccionada,
-                     * excluye las máquinas que pertenecen
-                     * a otra planta.
-                     */
                     if (
                         plant !== "" &&
                         rowPlant !== plant
@@ -341,7 +309,9 @@ export const PlanView = () => {
                             row.Line ?? ""
                         ).trim()
 
-                    if (lineName !== "") {
+                    if (
+                        lineName !== ""
+                    ) {
                         availableLines.add(
                             lineName
                         )
@@ -361,10 +331,8 @@ export const PlanView = () => {
         ])
 
     /*
-     * Cambia la planta y limpia la línea seleccionada.
-     *
-     * Esto evita conservar una línea perteneciente
-     * a la planta seleccionada anteriormente.
+     * Cambia la planta y limpia
+     * la línea seleccionada.
      */
     const handlePlantChange = (
         newPlant: string
@@ -374,8 +342,8 @@ export const PlanView = () => {
     }
 
     /*
-     * Une la planeación con la producción real
-     * y aplica los filtros existentes.
+     * Une la planeación con la producción
+     * real y aplica los filtros.
      */
     const plan =
         useMemo<PlanViewRow[]>(() => {
@@ -383,53 +351,65 @@ export const PlanView = () => {
                 return []
             }
 
-            const send = data.send ?? []
+            const send =
+                data.send ?? []
 
             return data.plan
-                .map((row: PlanViewRow) => {
-                    const productionRecord =
-                        send.find(
-                            (
-                                production: any
-                            ) =>
-                                production.line_c ===
-                                    row.machine &&
-                                production.ShortPart ===
-                                    row.Shortpart
-                        )
+                .map(
+                    (
+                        row: PlanViewRow
+                    ) => {
+                        const productionRecord =
+                            send.find(
+                                (
+                                    production: any
+                                ) =>
+                                    production.line_c ===
+                                        row.machine &&
+                                    production.ShortPart ===
+                                        row.Shortpart
+                            )
 
-                    const qty = Number(
-                        productionRecord?.total ??
-                            0
-                    )
+                        const qty =
+                            Number(
+                                productionRecord
+                                    ?.total ?? 0
+                            )
 
-                    const acumuladoTotal =
-                        Array.from(
-                            { length: 31 },
-                            (_, index) => {
-                                const key =
-                                    `d${index + 1}`
+                        const acumuladoTotal =
+                            Array.from(
+                                {
+                                    length: 31
+                                },
+                                (
+                                    _,
+                                    index
+                                ) => {
+                                    const key =
+                                        `d${index + 1}`
 
-                                return Number(
-                                    row[key] ?? 0
-                                )
-                            }
-                        ).reduce(
-                            (
-                                total,
-                                value
-                            ) =>
-                                total +
-                                value,
-                            0
-                        )
+                                    return Number(
+                                        row[key] ??
+                                            0
+                                    )
+                                }
+                            ).reduce(
+                                (
+                                    total,
+                                    value
+                                ) =>
+                                    total +
+                                    value,
+                                0
+                            )
 
-                    return {
-                        ...row,
-                        qty,
-                        acumuladoTotal
+                        return {
+                            ...row,
+                            qty,
+                            acumuladoTotal
+                        }
                     }
-                })
+                )
                 .filter(
                     (
                         row: PlanViewRow
@@ -457,11 +437,6 @@ export const PlanView = () => {
                                     0
                             )
 
-                        /*
-                         * Se conserva el filtro existente:
-                         * ocultar cuando producción y plan
-                         * son cero.
-                         */
                         if (
                             qty <= 0 &&
                             acumuladoTotal <=
@@ -470,10 +445,6 @@ export const PlanView = () => {
                             return false
                         }
 
-                        /*
-                         * Obtiene la planta correspondiente
-                         * al código row.machine.
-                         */
                         const machineCode =
                             normalizeMachineCode(
                                 row.machine
@@ -491,9 +462,6 @@ export const PlanView = () => {
                                     ?.name ?? ""
                             ).trim()
 
-                        /*
-                         * Filtro por planta.
-                         */
                         if (
                             plant !== "" &&
                             rowPlant !== plant
@@ -501,9 +469,6 @@ export const PlanView = () => {
                             return false
                         }
 
-                        /*
-                         * Filtro por nombre de línea.
-                         */
                         if (
                             machine !== "" &&
                             String(
@@ -526,16 +491,9 @@ export const PlanView = () => {
         ])
 
     /*
-     * Agrupa únicamente cuando summarize está activado.
-     *
-     * La agrupación usa:
+     * Agrupa por:
      *
      * Shift + Shortpart
-     *
-     * Y suma:
-     *
-     * qty
-     * d1 ... d31
      */
     const summarizedPlan =
         useMemo<PlanViewRow[]>(() => {
@@ -568,10 +526,6 @@ export const PlanView = () => {
                         groupKey
                     )
 
-                /*
-                 * Primer registro encontrado
-                 * para el grupo.
-                 */
                 if (!existingRow) {
                     const initialRow:
                         PlanViewRow = {
@@ -599,8 +553,13 @@ export const PlanView = () => {
 
                     initialRow.acumuladoTotal =
                         Array.from(
-                            { length: 31 },
-                            (_, index) => {
+                            {
+                                length: 31
+                            },
+                            (
+                                _,
+                                index
+                            ) => {
                                 const dayKey =
                                     `d${index + 1}`
 
@@ -628,13 +587,6 @@ export const PlanView = () => {
                     return
                 }
 
-                /*
-                 * Combina los códigos de línea
-                 * sin repetirlos.
-                 *
-                 * Ejemplo:
-                 * JO25 + JO26 = "JO25, JO26"
-                 */
                 const machineCodes =
                     new Set(
                         String(
@@ -666,9 +618,6 @@ export const PlanView = () => {
                         machineCodes
                     ).join(", ")
 
-                /*
-                 * Suma la producción.
-                 */
                 existingRow.qty =
                     Number(
                         existingRow.qty ??
@@ -678,10 +627,6 @@ export const PlanView = () => {
                         row.qty ?? 0
                     )
 
-                /*
-                 * Suma la planeación
-                 * de todos los días.
-                 */
                 for (
                     let day = 1;
                     day <= 31;
@@ -703,14 +648,15 @@ export const PlanView = () => {
                         )
                 }
 
-                /*
-                 * Recalcula el acumulado total
-                 * después de sumar el registro.
-                 */
                 existingRow.acumuladoTotal =
                     Array.from(
-                        { length: 31 },
-                        (_, index) => {
+                        {
+                            length: 31
+                        },
+                        (
+                            _,
+                            index
+                        ) => {
                             const dayKey =
                                 `d${index + 1}`
 
@@ -737,10 +683,8 @@ export const PlanView = () => {
         }, [plan, summarize])
 
     /*
-     * El progreso se calcula después de agrupar.
-     *
-     * Esto permite distribuir el qty sumado sobre
-     * el plan diario también sumado.
+     * Calcula el progreso después
+     * de agrupar.
      */
     const processedPlan =
         useMemo<PlanViewRow[]>(() => {
@@ -757,7 +701,8 @@ export const PlanView = () => {
         ])
 
     /*
-     * Se conserva porque ya existía en el archivo.
+     * Se conserva porque ya existía
+     * en el archivo.
      */
     const columns =
         useMemo<GridColDef[]>(() => {
@@ -815,6 +760,11 @@ export const PlanView = () => {
             <PlanViewMobile
                 fecha={fecha}
                 setFecha={setFecha}
+                plant={plant}
+                setPlant={
+                    handlePlantChange
+                }
+                plants={plants}
                 machine={machine}
                 setMachine={setMachine}
                 machines={machines}

@@ -1,6 +1,8 @@
 import {
     useMemo,
+    useState,
     type Dispatch,
+    type MouseEvent,
     type SetStateAction
 } from "react"
 
@@ -18,11 +20,14 @@ import Select, {
 } from "@mui/material/Select"
 import Chip from "@mui/material/Chip"
 
-import { DatePicker } from "@mui/x-date-pickers/DatePicker"
+import {
+    DatePicker
+} from "@mui/x-date-pickers/DatePicker"
 
 import type {
     CellClassParams,
     ColDef,
+    ICellRendererParams,
     ValueFormatterParams
 } from "ag-grid-community"
 
@@ -32,7 +37,9 @@ import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlin
 import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded"
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded"
 
-import { ReactTable } from "../../../components/Gnr/ReactTable"
+import {
+    ReactTable
+} from "../../../components/Gnr/ReactTable"
 
 import type {
     DailyStatus,
@@ -84,6 +91,20 @@ type PlanSummary = {
     inProgressRecords: number
 }
 
+type DailyValueInformation = {
+    originalValue: string
+    missingValue: number | null
+}
+
+type DailyValueCellProps = {
+    params:
+        ICellRendererParams<PlanViewRow>
+
+    showMissing: boolean
+
+    onToggle: () => void
+}
+
 const formatNumber = (
     value: unknown
 ): string => {
@@ -99,6 +120,181 @@ const formatNumber = (
     }
 
     return numericValue.toLocaleString()
+}
+
+const getDailyValueInformation = (
+    value: unknown
+): DailyValueInformation => {
+    const originalValue =
+        String(value ?? "0").trim()
+
+    const match =
+        originalValue.match(
+            /^(-?[\d.,]+)\s*\/\s*(-?[\d.,]+)$/
+        )
+
+    if (!match) {
+        return {
+            originalValue,
+            missingValue: null
+        }
+    }
+
+    const produced = Number(
+        match[1].replace(/,/g, "")
+    )
+
+    const target = Number(
+        match[2].replace(/,/g, "")
+    )
+
+    if (
+        !Number.isFinite(produced) ||
+        !Number.isFinite(target)
+    ) {
+        return {
+            originalValue,
+            missingValue: null
+        }
+    }
+
+    return {
+        originalValue,
+        missingValue: Math.max(
+            target - produced,
+            0
+        )
+    }
+}
+
+const getOriginalDailyDisplay = (
+    value: unknown,
+    qty: unknown
+): string => {
+    const originalValue =
+        String(value ?? "0").trim()
+
+    const numericQty =
+        Number(qty ?? 0)
+
+    if (numericQty <= 0) {
+        const notStartedMatch =
+            originalValue.match(
+                /^0\s*\/\s*(.+)$/
+            )
+
+        if (notStartedMatch) {
+            return notStartedMatch[
+                1
+            ].trim()
+        }
+    }
+
+    return originalValue === "0"
+        ? "-"
+        : originalValue
+}
+
+const getDailyCellKey = (
+    row: PlanViewRow | undefined,
+    field: string
+): string => {
+    if (!row) {
+        return `unknown::${field}`
+    }
+
+    return [
+        row.id ?? "",
+        row.machine ?? "",
+        row.Shortpart ?? "",
+        row.PartNumber ?? "",
+        row.Shift ?? "",
+        field
+    ]
+        .map(value =>
+            String(value).trim()
+        )
+        .join("::")
+}
+
+const DailyValueCell = ({
+    params,
+    showMissing,
+    onToggle
+}: DailyValueCellProps) => {
+    const information =
+        getDailyValueInformation(
+            params.value
+        )
+
+    const originalDisplay =
+        getOriginalDailyDisplay(
+            params.value,
+            params.data?.qty
+        )
+
+    const canToggle =
+        information.missingValue !==
+        null
+
+    const displayedValue =
+        showMissing &&
+        information.missingValue !==
+            null
+            ? information.missingValue.toLocaleString()
+            : originalDisplay
+
+    const handleClick = (
+        event:
+            MouseEvent<HTMLButtonElement>
+    ) => {
+        event.stopPropagation()
+
+        if (!canToggle) {
+            return
+        }
+
+        onToggle()
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={handleClick}
+            disabled={!canToggle}
+            title={
+                canToggle
+                    ? showMissing
+                        ? `Mostrar avance: ${information.originalValue}`
+                        : `Mostrar faltante: ${information.missingValue}`
+                    : undefined
+            }
+            aria-label={
+                canToggle
+                    ? showMissing
+                        ? `Faltan ${information.missingValue} piezas. Pulsa para mostrar el avance.`
+                        : `Avance ${information.originalValue}. Pulsa para mostrar las piezas faltantes.`
+                    : displayedValue
+            }
+            className={[
+                "flex",
+                "h-full",
+                "w-full",
+                "items-center",
+                "justify-center",
+                "border-0",
+                "bg-transparent",
+                "p-0",
+                "font-inherit",
+                "text-inherit",
+                canToggle
+                    ? "cursor-pointer"
+                    : "cursor-default"
+            ].join(" ")}
+        >
+            {displayedValue}
+        </button>
+    )
 }
 
 const getDailyCellClasses = (
@@ -155,6 +351,42 @@ export const PlanViewDesktop = ({
     summarize,
     setSummarize
 }: PlanViewDesktopProps) => {
+    const [
+        missingDailyCells,
+        setMissingDailyCells
+    ] = useState<Set<string>>(
+        () => new Set()
+    )
+
+    const toggleDailyCell = (
+        cellKey: string
+    ) => {
+        setMissingDailyCells(
+            currentCells => {
+                const nextCells =
+                    new Set(
+                        currentCells
+                    )
+
+                if (
+                    nextCells.has(
+                        cellKey
+                    )
+                ) {
+                    nextCells.delete(
+                        cellKey
+                    )
+                } else {
+                    nextCells.add(
+                        cellKey
+                    )
+                }
+
+                return nextCells
+            }
+        )
+    }
+
     const currentDay = useMemo(() => {
         const today = dayjs()
 
@@ -245,9 +477,9 @@ export const PlanViewDesktop = ({
                                 "machine",
                             headerName:
                                 "Línea",
-                            width: 275,
-                            minWidth: 275,
-                            maxWidth: 275,
+                            width: 150,
+                            minWidth: 150,
+                            maxWidth: 150,
                             pinned: "left",
                             lockPinned:
                                 true,
@@ -293,49 +525,12 @@ export const PlanViewDesktop = ({
                                 "agTextColumnFilter",
                             floatingFilter:
                                 true
-                        },
-                        {
-                            field:
-                                "LevenDesign",
-                            headerName:
-                                "Nivel de diseño",
-                            width: 130,
-                            minWidth: 130,
-                            maxWidth: 130,
-                            pinned: "left",
-                            lockPinned:
-                                true,
-                            suppressMovable:
-                                true,
-                            filter:
-                                "agTextColumnFilter",
-                            floatingFilter:
-                                true,
-                            cellClass:
-                                "last-pinned-column",
-                            headerClass:
-                                "last-pinned-header"
                         }
                     ]
 
                 const informationColumns:
                     ColDef<PlanViewRow>[] =
-                    [
-                        {
-                            field:
-                                "Shortpart",
-                            headerName:
-                                "Shortpart",
-                            width: 105,
-                            minWidth: 105,
-                            filter:
-                                "agTextColumnFilter",
-                            floatingFilter:
-                                true,
-                            suppressMovable:
-                                true
-                        }
-                    ]
+                    []
 
                 const dayColumns:
                     ColDef<PlanViewRow>[] =
@@ -387,48 +582,34 @@ export const PlanViewDesktop = ({
                                     )
                                 },
 
-                                valueFormatter:
-                                    (
-                                        params:
-                                            ValueFormatterParams<PlanViewRow>
-                                    ) => {
-                                        const value =
-                                            String(
-                                                params.value ??
-                                                    "0"
-                                            ).trim()
+                                cellRenderer: (
+                                    params:
+                                        ICellRendererParams<PlanViewRow>
+                                ) => {
+                                    const cellKey =
+                                        getDailyCellKey(
+                                            params.data,
+                                            field
+                                        )
 
-                                        const qty =
-                                            Number(
+                                    return (
+                                        <DailyValueCell
+                                            params={
                                                 params
-                                                    .data
-                                                    ?.qty ??
-                                                    0
-                                            )
-
-                                        if (
-                                            qty <=
-                                            0
-                                        ) {
-                                            const notStartedMatch =
-                                                value.match(
-                                                    /^0\s*\/\s*(.+)$/
-                                                )
-
-                                            if (
-                                                notStartedMatch
-                                            ) {
-                                                return notStartedMatch[
-                                                    1
-                                                ].trim()
                                             }
-                                        }
-
-                                        return value ===
-                                            "0"
-                                            ? "-"
-                                            : value
-                                    }
+                                            showMissing={
+                                                missingDailyCells.has(
+                                                    cellKey
+                                                )
+                                            }
+                                            onToggle={() =>
+                                                toggleDailyCell(
+                                                    cellKey
+                                                )
+                                            }
+                                        />
+                                    )
+                                }
                             } as ColDef<PlanViewRow>
                         }
                     )
@@ -436,6 +617,30 @@ export const PlanViewDesktop = ({
                 const resultColumns:
                     ColDef<PlanViewRow>[] =
                     [
+                        {
+                            field:
+                                "acumulate",
+                            headerName:
+                                "Planeado",
+                            width: 130,
+                            minWidth: 130,
+                            filter:
+                                "agNumberColumnFilter",
+                            floatingFilter:
+                                true,
+
+                            valueFormatter: (
+                                params:
+                                    ValueFormatterParams<PlanViewRow>
+                            ) => {
+                                return formatNumber(
+                                    params.value
+                                )
+                            },
+
+                            cellClass:
+                                "plan-result-cell plan-result-planned"
+                        },
                         {
                             field: "qty",
                             headerName:
@@ -447,15 +652,14 @@ export const PlanViewDesktop = ({
                             floatingFilter:
                                 true,
 
-                            valueFormatter:
-                                (
-                                    params:
-                                        ValueFormatterParams<PlanViewRow>
-                                ) => {
-                                    return formatNumber(
-                                        params.value
-                                    )
-                                },
+                            valueFormatter: (
+                                params:
+                                    ValueFormatterParams<PlanViewRow>
+                            ) => {
+                                return formatNumber(
+                                    params.value
+                                )
+                            },
 
                             cellClass:
                                 params => {
@@ -477,8 +681,7 @@ export const PlanViewDesktop = ({
 
                                     return produced >=
                                         planned &&
-                                        planned >
-                                            0
+                                        planned > 0
                                         ? "plan-result-cell plan-production-complete"
                                         : "plan-result-cell plan-production-progress"
                                 }
@@ -583,7 +786,10 @@ export const PlanViewDesktop = ({
                     ...resultColumns
                 ]
             },
-            [currentDay]
+            [
+                currentDay,
+                missingDailyCells
+            ]
         )
 
     const handleDateChange = (
@@ -618,7 +824,6 @@ export const PlanViewDesktop = ({
         )
     }
 
-    
     const tableTitle = useMemo(() => {
         const titleParts:
             string[] = []
@@ -864,9 +1069,7 @@ export const PlanViewDesktop = ({
                                 onChange={
                                     handlePlantChange
                                 }
-                                sx={
-                                    selectSx
-                                }
+                                sx={selectSx}
                             >
                                 <MenuItem value="">
                                     Todas las
@@ -910,9 +1113,7 @@ export const PlanViewDesktop = ({
                                 onChange={
                                     handleMachineChange
                                 }
-                                sx={
-                                    selectSx
-                                }
+                                sx={selectSx}
                             >
                                 <MenuItem value="">
                                     Todas las
@@ -1034,7 +1235,7 @@ export const PlanViewDesktop = ({
                     <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-2.5">
                         <div>
                             <h2 className="text-sm font-bold text-gray-900">
-                                {"Líneas"}
+                                Líneas
                             </h2>
 
                             <p className="text-xs text-gray-500">
@@ -1084,9 +1285,7 @@ export const PlanViewDesktop = ({
                                 title={
                                     tableTitle
                                 }
-                                data={
-                                    plan
-                                }
+                                data={plan}
                                 columns={
                                     columns
                                 }
@@ -1151,6 +1350,13 @@ export const PlanViewDesktop = ({
                         font-size: 11px;
                         font-weight: 700;
                         text-align: center;
+                        overflow: hidden;
+                    }
+
+                    .plan-day-cell button:focus-visible {
+                        outline: 2px solid #2563eb;
+                        outline-offset: -2px;
+                        border-radius: 6px;
                     }
 
                     .plan-day-complete {

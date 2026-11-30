@@ -1,6 +1,9 @@
 import {
     useMemo,
-    useState
+    useState,
+    type Dispatch,
+    type MouseEvent,
+    type SetStateAction
 } from "react"
 
 import dayjs, {
@@ -40,14 +43,22 @@ import type {
 type PlanViewMobileProps = {
     fecha: Dayjs | null
 
-    setFecha: React.Dispatch<
-        React.SetStateAction<Dayjs | null>
+    setFecha: Dispatch<
+        SetStateAction<Dayjs | null>
     >
+
+    plant: string
+
+    setPlant: (
+        plant: string
+    ) => void
+
+    plants: string[]
 
     machine: string
 
-    setMachine: React.Dispatch<
-        React.SetStateAction<string>
+    setMachine: Dispatch<
+        SetStateAction<string>
     >
 
     machines: string[]
@@ -56,8 +67,8 @@ type PlanViewMobileProps = {
 
     summarize: boolean
 
-    setSummarize: React.Dispatch<
-        React.SetStateAction<boolean>
+    setSummarize: Dispatch<
+        SetStateAction<boolean>
     >
 }
 
@@ -67,17 +78,89 @@ type CurrentProgress = {
     status: DailyStatus
 }
 
+type DailyValueInformation = {
+    originalValue: string
+    missingValue: number | null
+}
+
+type MobileDailyValueProps = {
+    value: unknown
+    status: DailyStatus
+    day: number
+}
+
+/*
+ * Interpreta un valor como:
+ *
+ * 200/250
+ *
+ * y calcula:
+ *
+ * 250 - 200 = 50
+ */
+const getDailyValueInformation = (
+    value: unknown
+): DailyValueInformation => {
+    const originalValue =
+        String(value ?? "0").trim()
+
+    const match =
+        originalValue.match(
+            /^(-?[\d.,]+)\s*\/\s*(-?[\d.,]+)$/
+        )
+
+    if (!match) {
+        return {
+            originalValue,
+            missingValue: null
+        }
+    }
+
+    const produced = Number(
+        match[1].replace(/,/g, "")
+    )
+
+    const target = Number(
+        match[2].replace(/,/g, "")
+    )
+
+    if (
+        !Number.isFinite(produced) ||
+        !Number.isFinite(target)
+    ) {
+        return {
+            originalValue,
+            missingValue: null
+        }
+    }
+
+    return {
+        originalValue,
+        missingValue: Math.max(
+            target - produced,
+            0
+        )
+    }
+}
+
 const getCurrentProgress = (
     row: PlanViewRow
 ): CurrentProgress => {
-    for (let day = 1; day <= 31; day++) {
+    for (
+        let day = 1;
+        day <= 31;
+        day++
+    ) {
         const key = `d${day}`
 
-        const status = row[
-            `${key}_status`
-        ] as DailyStatus
+        const status =
+            row[
+                `${key}_status`
+            ] as DailyStatus
 
-        if (status === "delayed") {
+        if (
+            status === "delayed"
+        ) {
             return {
                 day,
                 value: String(
@@ -88,14 +171,21 @@ const getCurrentProgress = (
         }
     }
 
-    for (let day = 1; day <= 31; day++) {
+    for (
+        let day = 1;
+        day <= 31;
+        day++
+    ) {
         const key = `d${day}`
 
-        const status = row[
-            `${key}_status`
-        ] as DailyStatus
+        const status =
+            row[
+                `${key}_status`
+            ] as DailyStatus
 
-        if (status === "progress") {
+        if (
+            status === "progress"
+        ) {
             return {
                 day,
                 value: String(
@@ -106,14 +196,21 @@ const getCurrentProgress = (
         }
     }
 
-    for (let day = 31; day >= 1; day--) {
+    for (
+        let day = 31;
+        day >= 1;
+        day--
+    ) {
         const key = `d${day}`
 
-        const status = row[
-            `${key}_status`
-        ] as DailyStatus
+        const status =
+            row[
+                `${key}_status`
+            ] as DailyStatus
 
-        if (status === "complete") {
+        if (
+            status === "complete"
+        ) {
             return {
                 day,
                 value: String(
@@ -220,6 +317,101 @@ const getDayClasses = (
     }
 }
 
+/*
+ * Cada recuadro móvil crea su propia instancia
+ * y conserva su propio estado showMissing.
+ */
+const MobileDailyValue = ({
+    value,
+    status,
+    day
+}: MobileDailyValueProps) => {
+    const [showMissing, setShowMissing] =
+        useState(false)
+
+    const information =
+        getDailyValueInformation(
+            value
+        )
+
+    const canToggle =
+        information.missingValue !==
+        null
+
+    const displayedValue =
+        showMissing &&
+        information.missingValue !==
+            null
+            ? information.missingValue.toLocaleString()
+            : information.originalValue
+
+    const handleClick = (
+        event:
+            MouseEvent<HTMLButtonElement>
+    ) => {
+        event.stopPropagation()
+
+        if (!canToggle) {
+            return
+        }
+
+        setShowMissing(
+            currentValue =>
+                !currentValue
+        )
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={handleClick}
+            disabled={!canToggle}
+            title={
+                canToggle
+                    ? showMissing
+                        ? `Mostrar avance: ${information.originalValue}`
+                        : `Mostrar faltante: ${information.missingValue}`
+                    : undefined
+            }
+            aria-label={
+                canToggle
+                    ? showMissing
+                        ? `Día ${day}. Faltan ${information.missingValue} piezas. Pulsa para mostrar el avance.`
+                        : `Día ${day}. Avance ${information.originalValue}. Pulsa para mostrar las piezas faltantes.`
+                    : `Día ${day}. ${displayedValue}`
+            }
+            className={[
+                "flex",
+                "min-h-[50px]",
+                "w-full",
+                "flex-col",
+                "items-center",
+                "justify-center",
+                "rounded-lg",
+                "border",
+                "px-1",
+                "py-1.5",
+                "text-center",
+                "transition",
+                canToggle
+                    ? "cursor-pointer active:scale-95"
+                    : "cursor-default",
+                getDayClasses(
+                    status
+                )
+            ].join(" ")}
+        >
+            <p className="text-[9px] font-bold uppercase leading-none opacity-70">
+                D{day}
+            </p>
+
+            <p className="mt-1 whitespace-nowrap text-[10px] font-bold leading-tight">
+                {displayedValue}
+            </p>
+        </button>
+    )
+}
+
 const PlanCard = ({
     row
 }: {
@@ -246,7 +438,10 @@ const PlanCard = ({
             ? Math.min(
                 Number(
                     (
-                        (qty / planned) *
+                        (
+                            qty /
+                            planned
+                        ) *
                         100
                     ).toFixed(1)
                 ),
@@ -364,15 +559,18 @@ const PlanCard = ({
                         </div>
                     </div>
 
-                    {progress.day !== null && (
+                    {progress.day !==
+                        null && (
                         <div className="mt-3 flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
                             <div>
                                 <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
-                                    Día de producción
+                                    Día de
+                                    producción
                                 </p>
 
                                 <p className="text-sm font-bold text-gray-900">
-                                    Día {
+                                    Día{" "}
+                                    {
                                         progress.day
                                     }
                                 </p>
@@ -431,7 +629,8 @@ const PlanCard = ({
 
                         <div className="rounded-xl bg-gray-50 p-3">
                             <p className="text-xs text-gray-500">
-                                Nivel de diseño
+                                Nivel de
+                                diseño
                             </p>
 
                             <p className="mt-1 font-semibold text-gray-900">
@@ -454,55 +653,43 @@ const PlanCard = ({
 
                     <div className="mt-3 grid grid-cols-4 gap-1.5">
                         {Array.from(
-                            { length: 31 },
-                            (_, index) => {
+                            {
+                                length: 31
+                            },
+                            (
+                                _,
+                                index
+                            ) => {
                                 const day =
                                     index + 1
 
                                 const key =
                                     `d${day}`
 
-                                const status = (
-                                    row[
-                                        `${key}_status`
-                                    ] ??
-                                    "pending"
-                                ) as DailyStatus
+                                const status =
+                                    (
+                                        row[
+                                            `${key}_status`
+                                        ] ??
+                                        "pending"
+                                    ) as DailyStatus
 
                                 return (
-                                    <div
-                                        key={`${row.id}-${key}`}
-                                        className={[
-                                            "flex",
-                                            "min-h-[50px]",
-                                            "flex-col",
-                                            "items-center",
-                                            "justify-center",
-                                            "rounded-lg",
-                                            "border",
-                                            "px-1",
-                                            "py-1.5",
-                                            "text-center",
-                                            getDayClasses(
-                                                status
-                                            )
-                                        ].join(
-                                            " "
-                                        )}
-                                    >
-                                        <p className="text-[9px] font-bold uppercase leading-none opacity-70">
-                                            D{day}
-                                        </p>
-
-                                        <p className="mt-1 whitespace-nowrap text-[10px] font-bold leading-tight">
-                                            {String(
-                                                row[
-                                                    key
-                                                ] ??
-                                                    0
-                                            )}
-                                        </p>
-                                    </div>
+                                    <MobileDailyValue
+                                        key={`${row.id}-${row.machine}-${row.Shortpart}-${key}`}
+                                        value={
+                                            row[
+                                                key
+                                            ] ??
+                                            0
+                                        }
+                                        status={
+                                            status
+                                        }
+                                        day={
+                                            day
+                                        }
+                                    />
                                 )
                             }
                         )}
@@ -516,6 +703,9 @@ const PlanCard = ({
 export const PlanViewMobile = ({
     fecha,
     setFecha,
+    plant,
+    setPlant,
+    plants,
     machine,
     setMachine,
     machines,
@@ -526,52 +716,67 @@ export const PlanViewMobile = ({
     const [search, setSearch] =
         useState("")
 
-    const visiblePlan = useMemo(() => {
-        const normalizedSearch =
-            search
-                .trim()
-                .toLowerCase()
+    const visiblePlan =
+        useMemo(() => {
+            const normalizedSearch =
+                search
+                    .trim()
+                    .toLowerCase()
 
-        if (
-            normalizedSearch === ""
-        ) {
-            return plan
-        }
+            if (
+                normalizedSearch ===
+                ""
+            ) {
+                return plan
+            }
 
-        return plan.filter(row => {
-            const searchableValues = [
-                row.machine,
-                row.Shortpart,
-                row.PartNumber,
-                row.Customer,
-                row.Program,
-                row.Line
-            ]
+            return plan.filter(
+                row => {
+                    const searchableValues =
+                        [
+                            row.machine,
+                            row.Shortpart,
+                            row.PartNumber,
+                            row.Customer,
+                            row.Program,
+                            row.Line
+                        ]
 
-            return searchableValues.some(
-                value =>
-                    String(
-                        value ?? ""
+                    return searchableValues.some(
+                        value =>
+                            String(
+                                value ??
+                                    ""
+                            )
+                                .toLowerCase()
+                                .includes(
+                                    normalizedSearch
+                                )
                     )
-                        .toLowerCase()
-                        .includes(
-                            normalizedSearch
-                        )
+                }
             )
-        })
-    }, [plan, search])
+        }, [plan, search])
 
-    const delayedCount = useMemo(() => {
-        return visiblePlan.filter(row =>
-            Array.from(
-                { length: 31 },
-                (_, index) =>
-                    row[
-                        `d${index + 1}_status`
-                    ]
-            ).includes("delayed")
-        ).length
-    }, [visiblePlan])
+    const delayedCount =
+        useMemo(() => {
+            return visiblePlan.filter(
+                row =>
+                    Array.from(
+                        {
+                            length: 31
+                        },
+                        (
+                            _,
+                            index
+                        ) =>
+                            row[
+                                `d${index + 1}_status`
+                            ]
+                    ).includes(
+                        "delayed"
+                    )
+            ).length
+        }, [visiblePlan])
 
     return (
         <main className="min-h-screen bg-gray-100 pb-8">
@@ -588,14 +793,22 @@ export const PlanViewMobile = ({
                     </div>
 
                     <Chip
-                        label={`${visiblePlan.length} registros`}
+                        label={`${
+                            visiblePlan.length
+                        } ${
+                            visiblePlan.length ===
+                            1
+                                ? "registro"
+                                : "registros"
+                        }`}
                         size="small"
                         sx={{
                             backgroundColor:
                                 "#f3f4f6",
                             color:
                                 "#374151",
-                            fontWeight: 700
+                            fontWeight:
+                                700
                         }}
                     />
                 </div>
@@ -610,27 +823,81 @@ export const PlanViewMobile = ({
                         ]}
                         yearsOrder="desc"
                         value={fecha}
-                        onChange={newValue => {
-                            if (!newValue) {
-                                return
-                            }
+                        onChange={
+                            newValue => {
+                                if (
+                                    !newValue
+                                ) {
+                                    return
+                                }
 
-                            setFecha(
-                                dayjs(
-                                    newValue
-                                ).startOf(
-                                    "month"
+                                setFecha(
+                                    dayjs(
+                                        newValue
+                                    ).startOf(
+                                        "month"
+                                    )
                                 )
-                            )
-                        }}
+                            }
+                        }
                         slotProps={{
                             textField: {
                                 fullWidth:
                                     true,
-                                size: "small"
+                                size:
+                                    "small"
                             }
                         }}
                     />
+
+                    <FormControl
+                        fullWidth
+                        size="small"
+                    >
+                        <InputLabel id="mobile-plant-label">
+                            Planta
+                        </InputLabel>
+
+                        <Select
+                            labelId="mobile-plant-label"
+                            id="mobile-plant-select"
+                            value={plant}
+                            label="Planta"
+                            onChange={
+                                event => {
+                                    setPlant(
+                                        String(
+                                            event
+                                                .target
+                                                .value
+                                        )
+                                    )
+                                }
+                            }
+                        >
+                            <MenuItem value="">
+                                Todas las
+                                plantas
+                            </MenuItem>
+
+                            {plants.map(
+                                plantName => (
+                                    <MenuItem
+                                        key={
+                                            plantName
+                                        }
+                                        value={
+                                            plantName
+                                        }
+                                    >
+                                        {
+                                            plantName
+                                        }
+                                    </MenuItem>
+                                )
+                            )}
+                        </Select>
+                    </FormControl>
 
                     <FormControl
                         fullWidth
@@ -642,17 +909,20 @@ export const PlanViewMobile = ({
 
                         <Select
                             labelId="mobile-machine-label"
+                            id="mobile-machine-select"
                             value={machine}
                             label="Línea"
-                            onChange={event => {
-                                setMachine(
-                                    String(
-                                        event
-                                            .target
-                                            .value
+                            onChange={
+                                event => {
+                                    setMachine(
+                                        String(
+                                            event
+                                                .target
+                                                .value
+                                        )
                                     )
-                                )
-                            }}
+                                }
+                            }
                         >
                             <MenuItem value="">
                                 Todas las líneas
@@ -661,16 +931,10 @@ export const PlanViewMobile = ({
                             {machines.map(
                                 line => (
                                     <MenuItem
-                                        key={
-                                            line
-                                        }
-                                        value={
-                                            line
-                                        }
+                                        key={line}
+                                        value={line}
                                     >
-                                        {
-                                            line
-                                        }
+                                        {line}
                                     </MenuItem>
                                 )
                             )}
@@ -724,11 +988,13 @@ export const PlanViewMobile = ({
 
                     <input
                         value={search}
-                        onChange={event =>
-                            setSearch(
-                                event.target
-                                    .value
-                            )
+                        onChange={
+                            event =>
+                                setSearch(
+                                    event
+                                        .target
+                                        .value
+                                )
                         }
                         placeholder="Buscar línea, shortpart o número de parte"
                         className={[
@@ -751,14 +1017,17 @@ export const PlanViewMobile = ({
                     />
                 </div>
 
-                {delayedCount > 0 && (
+                {delayedCount >
+                    0 && (
                     <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                         <WarningAmberRoundedIcon
                             fontSize="small"
                         />
 
                         <span className="font-semibold">
-                            {delayedCount}{" "}
+                            {
+                                delayedCount
+                            }{" "}
                             {delayedCount ===
                             1
                                 ? "registro atrasado"
@@ -781,9 +1050,7 @@ export const PlanViewMobile = ({
                                     row.id ??
                                     `${row.machine}-${row.Shortpart}-${index}`
                                 }
-                                row={
-                                    row
-                                }
+                                row={row}
                             />
                         )
                     )
@@ -791,7 +1058,8 @@ export const PlanViewMobile = ({
                     <div className="rounded-2xl border border-gray-200 bg-white px-5 py-10 text-center shadow-sm">
                         <Inventory2OutlinedIcon
                             sx={{
-                                fontSize: 42,
+                                fontSize:
+                                    42,
                                 color:
                                     "#9ca3af"
                             }}
@@ -802,9 +1070,12 @@ export const PlanViewMobile = ({
                         </h2>
 
                         <p className="mt-1 text-sm text-gray-500">
-                            No se encontraron
-                            registros para los
-                            filtros seleccionados.
+                            No se
+                            encontraron
+                            registros para
+                            el mes, la planta
+                            y la línea
+                            seleccionados.
                         </p>
                     </div>
                 )}
