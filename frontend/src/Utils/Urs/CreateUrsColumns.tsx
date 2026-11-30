@@ -80,7 +80,8 @@ export const createUrsColumns = (
 };
 
 export const CreateUrsProductColumns = (TimeZone: string,
-    actionsColumn?: GridColDef) => {
+    actionsColumn?: GridColDef,
+actionsColumn2?: GridColDef) => {
     const columns: GridColDef[] = [
         {
             field: 'id', headerName: 'MFG', width: 80, minWidth: 80,
@@ -120,39 +121,14 @@ export const CreateUrsProductColumns = (TimeZone: string,
         {
             field: 'Method', headerName: 'Método', width: 130, flex: 1
             , valueGetter: (_, row) => row.UrsPriority?.name ?? ''
-        }/*,
-            {
-                field: 'acciones',
-                headerName: 'acciones',
-                width: 70,
-                renderCell: (params) => (
-                    <>
-                        <Button
-                            variant="contained"
-                            size="small"
-    
-                            onClick={() => {
-                            }}
-                            style={{
-                                marginRight: 8,
-                                paddingLeft: 5,
-                                paddingRight: 5,
-                                backgroundColor: "transparent",
-                                color: "black",
-                                border: "0 !important",
-                                boxShadow: "none",
-                                width: "100%"
-                            }}
-                        >
-                            <FontAwesomeIcon icon={faEdit} className='pr-1' />
-                        </Button>
-                    </>
-                ),
-            },*/
+        }
 
     ];
     if (actionsColumn) {
         columns.push(actionsColumn);
+    }
+    if (actionsColumn2) {
+        columns.push(actionsColumn2);
     }
 
     return columns;

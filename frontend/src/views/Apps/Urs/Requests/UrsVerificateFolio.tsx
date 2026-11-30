@@ -27,6 +27,7 @@ import { UrsVerificateFolioDesktop } from "../../../../components/Apps/Urs/UrsVe
 import { isMobile, isTabletOnly } from "../../../../Utils/Media"
 import type { UrsVerficationMobile } from "../../../../components/Apps/Urs/UrsVerfication/UrsVerficationMobile"
 import { UrsVerificateFolioMobile } from "../../../../components/Apps/Urs/UrsVerificateFolio/UrsVerificateFolioMobile"
+import Swal from "sweetalert2"
 
 
 export const UrsVerificateFolio = () => {
@@ -121,26 +122,49 @@ export const UrsVerificateFolio = () => {
 
         FolioActions.mutate({ idFolio: id })
     }
-    const handleChangeDatePropocedProduct = (RequestId: number, ProposedDate: string) => {
-        const formData: UpdateUrsRequestProduct = {
-            ProposedDate: ProposedDate
+    const handleChangeDatePropocedProduct = async(RequestId: number, ProposedDate: string) => {
+        const resp = await Swal.fire({
+            title: "Desea cancelar esta solicitud?",
+            text: "",
+            icon: "error",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Sí",
+            cancelButtonText: "No"
+        })
+        if (resp.isConfirmed) {
+            const formData: UpdateUrsRequestProduct = {
+                ProposedDate: ProposedDate
+            }
+            const send = {
+                formData,
+                id: id,
+                idRequest: RequestId
+            }
+            UpdateRequestDate.mutate(send)
         }
-        const send = {
-            formData,
-            id: id,
-            idRequest: RequestId
-        }
-        UpdateRequestDate.mutate(send)
     }
 
-    const handleCancelRequest = (RequestId: number) => {
+    const handleCancelRequest = async(RequestId: number) => {
 
-        const send = {
-            id: id,
-            idRequest: RequestId
+        const resp = await Swal.fire({
+            title: "Desea cancelar esta solicitud?",
+            text: "",
+            icon: "error",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Sí",
+            cancelButtonText: "No"
+        })
+        if (resp.isConfirmed) {
+            const send = {
+                id: id,
+                idRequest: RequestId
+            }
+            CancelRequest.mutate(send)
         }
-        CancelRequest.mutate(send)
-
     }
 
     { isLoading && <></> }
@@ -304,12 +328,12 @@ export const UrsVerificateFolio = () => {
     return (
         isMobile && !isTabletOnly ?
             <UrsVerificateFolioMobile id={id} TimeZone={TimeZone}
-            data={data} Requests={Requests} 
-            handleCancelRequest={handleCancelRequest} handleChangeDatePropocedProduct={handleChangeDatePropocedProduct}
-            HandleSecondVeryfyFolio={HandleSecondVeryfyFolio}/>
+                data={data} Requests={Requests}
+                handleCancelRequest={handleCancelRequest} handleChangeDatePropocedProduct={handleChangeDatePropocedProduct}
+                HandleSecondVeryfyFolio={HandleSecondVeryfyFolio} />
             :
             <UrsVerificateFolioDesktop id={id} TimeZone={TimeZone}
                 data={data} Requests={Requests} column={column} columns={columns}
-                HandleSecondVeryfyFolio={HandleSecondVeryfyFolio} />
+                HandleSecondVeryfyFolio={HandleSecondVeryfyFolio} HandleCancelFolio={HandleCancelFolio} />
     )
 }

@@ -28,6 +28,7 @@ import { formatDateTimeZoneComplete, formatDateUTC } from "../../../Utils/Date"
 import { UrsTimeLine } from "./UrsTimeLine"
 import { UrsModalDetailsDesktop } from "./UrsModalDetails/UrsModalDetailsDesktop"
 import { UrsModalDetailsMobile } from "./UrsModalDetails/UrsModalDetailsMobile"
+import Swal from "sweetalert2"
 
 
 type UrsModalDetailsProp = {
@@ -78,9 +79,20 @@ export const UrsModalDetails = ({ id, setId, refetch, url, save, files, setFiles
             })
         }
     })
-    const HandleCancelFolio = () => {
-
-        FolioActions.mutate({ idFolio: id })
+    const HandleCancelFolio = async () => {
+        const resp = await Swal.fire({
+            title: "Desea cancelar esta solicitud?",
+            text: "",
+            icon: "error",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Sí",
+            cancelButtonText: "No"
+        })
+        if (resp.isConfirmed) {
+            FolioActions.mutate({ idFolio: id })
+        }
     }
     const [view, setView] = useState("Camera")
 
@@ -200,8 +212,8 @@ export const UrsModalDetails = ({ id, setId, refetch, url, save, files, setFiles
 
     const handleFiles = (fileList: FileList | null) => {
         if (!fileList) return;
-        if (files.length >= (data?.Verify==3? 4:8)) {
-            toast.error(`No puede contener mas de ${(data?.Verify==3? 4:8)} imagenes de verificación`)
+        if (files.length >= (data?.Verify == 3 ? 4 : 8)) {
+            toast.error(`No puede contener mas de ${(data?.Verify == 3 ? 4 : 8)} imagenes de verificación`)
             return
         }
 
@@ -220,8 +232,8 @@ export const UrsModalDetails = ({ id, setId, refetch, url, save, files, setFiles
     const handleCapture = (
         event: React.ChangeEvent<HTMLInputElement>
     ) => {
-        if (files.length >= (data?.Verify==3? 4:8)) {
-            toast.error(`No puede contener mas de ${(data?.Verify==3? 4:8)} imagenes de verificación`)
+        if (files.length >= (data?.Verify == 3 ? 4 : 8)) {
+            toast.error(`No puede contener mas de ${(data?.Verify == 3 ? 4 : 8)} imagenes de verificación`)
             return
         }
         const file = event.target.files?.[0];
@@ -232,10 +244,10 @@ export const UrsModalDetails = ({ id, setId, refetch, url, save, files, setFiles
     };
     return (
         (isMobile && !isTabletOnly) ?
-            <UrsModalDetailsMobile id={id} setId={setId}  view={view} setView={setView} url={url}
-            TimeZone={TimeZone} files={files} setFiles={setFiles} cameraInputRef={cameraInputRef}
-            data={data} Requests={Requests}
-            handleCapture={handleCapture} HandleDownloadFile={HandleDownloadFile} HandleCancelFolio={HandleCancelFolio} save={save}/>
+            <UrsModalDetailsMobile id={id} setId={setId} view={view} setView={setView} url={url}
+                TimeZone={TimeZone} files={files} setFiles={setFiles} cameraInputRef={cameraInputRef}
+                data={data} Requests={Requests}
+                handleCapture={handleCapture} HandleDownloadFile={HandleDownloadFile} HandleCancelFolio={HandleCancelFolio} save={save} />
             :
             <UrsModalDetailsDesktop id={id} save={save} setId={setId}
                 cameraInputRef={cameraInputRef} view={view} setView={setView} inputRef={inputRef}

@@ -8,6 +8,7 @@ import { UrsTables } from '../UrsTables'
 import { UrsModalAddProduct } from '../UrsModalAddProduct'
 import { formatFolio } from '../../../../Utils/Urs'
 import { UrsModalEditProduct } from '../UrsModalEditProduct'
+import { UrsModalEditMotive } from '../UrsModalEditMotive'
 type UrsAddProductsDesktopProp={
     id,data,TimeZone,Requests,column,HandleCancelFolio,HandleVeryfyFolio,modal,setModal,refetch,detailsId,setDetailsId
 }
@@ -142,14 +143,15 @@ export const UrsAddProductsDesktop = ({id,data,TimeZone,Requests,column,HandleCa
                     </button>
                     <form onSubmit={HandleVeryfyFolio}>
                         <button type="submit" className="py-2 px-4 bg-blue-900 text-white rounded font-medium hover:bg-blue-700 mr-2 transition duration-500">
-                            <FontAwesomeIcon icon={faPlus} /> Guardar
+                            <FontAwesomeIcon icon={faPlus} /> Verificar
                         </button>
                     </form>
 
                 </div>
             </div>
             {(modal && detailsId.id==0) && <UrsModalAddProduct refresh={refetch} requestrefresh={Requests.refetch} requests={Requests?.data} folioId={id} setModal={setModal} modal={modal} />}
-            {(detailsId.id!=0) && <UrsModalEditProduct setDetailsId={setDetailsId} detailsId={detailsId} refresh={refetch} requestrefresh={Requests.refetch} requests={Requests?.data} folioId={id} setModal={setModal} modal={modal} />}
+            {(modal==1 && detailsId.id!=0) && <UrsModalEditProduct setDetailsId={setDetailsId} detailsId={detailsId} refresh={refetch} requestrefresh={Requests.refetch} requests={Requests?.data} folioId={id} setModal={setModal} modal={modal} />}
+            {(modal==2 && detailsId.id!=0) && <UrsModalEditMotive setDetailsId={setDetailsId} detailsId={detailsId} refresh={refetch} requestrefresh={Requests.refetch} requests={Requests?.data} folioId={id} setModal={setModal} modal={modal} />}
         </>
     )
 }

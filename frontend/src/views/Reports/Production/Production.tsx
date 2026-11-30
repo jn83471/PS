@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import {  Outlet } from 'react-router-dom'
 import { GetProduction } from '../../../api/ReportApi'
 import { useQuery } from '@tanstack/react-query'
 import type { Plant } from '../../../types/PlantForms'
@@ -10,7 +10,7 @@ export const Production = () => {
 
     const [dt, setDt] = useState([])
     const [fecha, setFecha] = useState<Dayjs | null>(dayjs());
-    const { data, isError, isLoading, error,refetch } = useQuery({
+    const { data,refetch } = useQuery({
         queryKey: ['Production'],
         queryFn: ()=>GetProduction(fecha?.format("YYYY-MM-DD")),
         retry: false
@@ -38,7 +38,7 @@ export const Production = () => {
         const info = []
         plant?.map(x => {
 
-            const machines = x.Machine.map(x => x.machineCode);
+            const machines = x.Machine?.map(x => x.machineCode);
             info.push({
                 name: x.name,
                 code: x.Codes?.name,

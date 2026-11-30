@@ -33,3 +33,13 @@ export const formatDateNow = (date = new Date()) => {
         String(date.getDate()+1).padStart(2, '0')
     ].join('-');*/
 }
+
+export const timeToMinutes = (time) => {
+    const cleanTime = time.split('.')[0]; // quita microsegundos
+
+    const [hours, minutes, seconds] = cleanTime
+        .split(':')
+        .map(Number);
+
+    return hours * 60 + minutes + (seconds / 60);
+}

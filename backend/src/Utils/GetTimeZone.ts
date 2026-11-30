@@ -4,7 +4,7 @@ import timezone from 'dayjs/plugin/timezone';
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-export const ConvertToUTC = (date:string,timeZone:string) => {
+export const ConvertToUTC = (date: string, timeZone: string) => {
     const fechaUtc = dayjs
         .tz(date, timeZone)
         .utc()
@@ -12,7 +12,7 @@ export const ConvertToUTC = (date:string,timeZone:string) => {
 
     return fechaUtc
 }
-export const formDateHours = (date: Date, TimeZone: string) => {
+export const formDateHours = (date: Date, TimeZone: string, format12hours = true) => {
     const info = date.toLocaleDateString('es-MX', {
         timeZone: TimeZone,
         day: '2-digit',
@@ -20,18 +20,14 @@ export const formDateHours = (date: Date, TimeZone: string) => {
         year: 'numeric',
         hour: "2-digit",
         minute: "2-digit",
-        hour12: true,
+        hour12: format12hours,
 
     })
-    /*new Date(data?.hrs).toLocaleDateString('es-MX', {
-                                    timeZone: TimeZone,
-                                    day: '2-digit',
-                                    month: 'short',
-                                    year: 'numeric',
-                                    hour: "2-digit",
-                                    minute: "2-digit"
-                                }).split(" ").toString().substring(13).toUpperCase() ?? ''*/
-    const format = info.trim().substring(info.length - 11).replace(",", "").replace(".", "").toLocaleUpperCase()
+    if (format12hours) {
+        const format = info.trim().substring(info.length - 11).replace(",", "").replace(".", "").toLocaleUpperCase()
+        return format
+    }
+    const format = info.trim().substring(info.length - 5).replace(",", "").replace(".", "").toLocaleUpperCase()
     return format
 }
 export const formatDateUTCDate = (date: string) => {

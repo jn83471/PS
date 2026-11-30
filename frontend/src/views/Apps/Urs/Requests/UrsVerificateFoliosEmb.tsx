@@ -9,6 +9,8 @@ import type { UrsVerificateFolio, UrsVerificateFolioCpLocal, UrsVerificateSendFo
 import { toast } from "react-toastify"
 import { useRef, useState } from "react"
 import { hasCamera, isMobile } from "../../../../Utils/Media"
+import { formatDateTimeZone, formDateHours } from "../../../../Utils/Date"
+import { GetTimeZone } from "../../../../hook/GetTimeZone"
 
 export const UrsVerificateFoliosEmb = () => {
   const { id } = useParams()
@@ -73,6 +75,7 @@ export const UrsVerificateFoliosEmb = () => {
       ...newFiles
     ]);
   };
+  const TimeZone = GetTimeZone(Auth?.data?.TimeZone)
 
 
 
@@ -256,11 +259,7 @@ export const UrsVerificateFoliosEmb = () => {
                                     className="text-blue-500" />
                                 </div>
                                 <div>
-                                  {new Date(process?.createdAt).toLocaleDateString('es-MX', {
-                                    day: '2-digit',
-                                    month: 'short',
-                                    year: 'numeric'
-                                  })}
+                                  {formatDateTimeZone(process?.createdAt,TimeZone)}
                                 </div>
                               </div>
                               <div className="flex flex-row items-center gap-2 py-1">
@@ -269,10 +268,7 @@ export const UrsVerificateFoliosEmb = () => {
                                     className="text-blue-500" />
                                 </div>
                                 <div>
-                                  {new Date(process?.createdAt).toLocaleDateString('es-MX', {
-                                    hour: "2-digit",
-                                    minute: "2-digit"
-                                  }).substring(10, 20).toUpperCase()}
+                                  {formDateHours(new Date(process?.createdAt),TimeZone)}
                                 </div>
                               </div>
                             </div>
@@ -307,11 +303,7 @@ export const UrsVerificateFoliosEmb = () => {
                                           className="text-blue-500" />
                                       </div>
                                       <div>
-                                        {element.UrsRequestScannHistory.filter(x => x.UrsProcessId == nextProcess.id && x.Box == process.Box).length >= 1 && new Date(element.UrsRequestScannHistory.find(x => x.UrsProcessId == nextProcess.id && x.Box == process.Box).createdAt).toLocaleDateString('es-MX', {
-                                          day: '2-digit',
-                                          month: 'short',
-                                          year: 'numeric'
-                                        })}
+                                        {formatDateTimeZone(element.UrsRequestScannHistory.find(x => x.UrsProcessId == nextProcess.id && x.Box == process.Box).createdAt, TimeZone)}
                                       </div>
                                     </div>
                                     <div className="flex flex-row items-center gap-2 py-1">
@@ -320,10 +312,7 @@ export const UrsVerificateFoliosEmb = () => {
                                           className="text-blue-500" />
                                       </div>
                                       <div>
-                                        {element.UrsRequestScannHistory.filter(x => x.UrsProcessId == nextProcess.id && x.Box == process.Box).length >= 1 && new Date(element.UrsRequestScannHistory.find(x => x.UrsProcessId == nextProcess.id && x.Box == process.Box).createdAt).toLocaleDateString('es-MX', {
-                                          hour: "2-digit",
-                                          minute: "2-digit"
-                                        }).substring(10, 20).toUpperCase()}
+                                        {formDateHours(new Date(element?.UrsRequestScannHistory?.find(x => x.UrsProcessId == nextProcess.id && x.Box == process.Box)?.createdAt), TimeZone)}
                                       </div>
                                     </div>
                                   </div>
@@ -349,7 +338,7 @@ export const UrsVerificateFoliosEmb = () => {
       <div className="text-right">
         <form onSubmit={HandleFourVeryfyFolio}>
           <button type="submit" className="py-2 px-4 bg-blue-900 text-white rounded font-medium hover:bg-blue-700 mr-2 transition duration-500">
-            <FontAwesomeIcon icon={faPlus} /> Guardar
+            <FontAwesomeIcon icon={faPlus} /> Verificar
           </button>
         </form>
       </div>

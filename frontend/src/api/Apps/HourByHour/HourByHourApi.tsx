@@ -8,7 +8,6 @@ export async function HourByHourGetAllInfo(formData: HourByHourForm) {
         //console.log(formData)
         const url = `/apps/HourByHour/Details`
         const { data } = await api.post(url, formData)
-        console.log(data)
         return data
     }
     catch (error) {
@@ -23,11 +22,9 @@ export async function HourByHourGetTime(id: number) {
         //console.log(formData)
         const url = `/apps/HourByHour/Time/${id}`
         const { data } = await api.get(url)
-        console.log(data)
         return data
     }
     catch (error) {
-        console.log("paso")
         if (isAxiosError(error) && error.response) {
             throw new Error(error.response.data.error)
         }
@@ -43,11 +40,40 @@ export async function HourByHourSendEvents({formData,idMachine}:HourByHourSendEv
         //console.log(formData)
         const url = `/apps/HourByHour/Time/${idMachine}`
         const { data } = await api.post(url,formData)
-        console.log(data)
         return data
     }
     catch (error) {
-        console.log("paso")
+        if (isAxiosError(error) && error.response) {
+            throw new Error(error.response.data.error)
+        }
+    }
+}
+type HourByHourUpdateEventsProp = {
+    formData: HourByHourEventsForm,
+    idMachine: number,
+    idEvent: number
+}
+export async function HourByHourUpdateEvents({formData,idMachine,idEvent}:HourByHourUpdateEventsProp) {
+    try {
+        //console.log(formData)
+        const url = `/apps/HourByHour/Time/${idMachine}/${idEvent}`
+        const { data } = await api.put(url,formData)
+        return data
+    }
+    catch (error) {
+        if (isAxiosError(error) && error.response) {
+            throw new Error(error.response.data.error)
+        }
+    }
+}
+export async function HourByHourDeleteEvents({idMachine,idEvent}) {
+    try {
+        //console.log(formData)
+        const url = `/apps/HourByHour/Time/${idMachine}/${idEvent}`
+        const { data } = await api.delete(url)
+        return data
+    }
+    catch (error) {
         if (isAxiosError(error) && error.response) {
             throw new Error(error.response.data.error)
         }

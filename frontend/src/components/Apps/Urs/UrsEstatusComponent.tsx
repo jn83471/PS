@@ -35,9 +35,9 @@ export const UrsEstatusComponent = ({ Process, Verify }: UrsEstatusComponentProp
                             </div>
                             :
                             Verify == 3 && Process == 0 ?
-                                <div className="flex items-center text-orange-500 uppercase bg-orange-50 h-7 mt-2 rounded-lg text-[10px] border border-orange-200 px-2">
+                                <div className="flex items-center text-yellow-500 uppercase bg-orange-50 h-7 mt-2 rounded-lg text-[10px] border border-orange-200 px-2">
                                     <FontAwesomeIcon icon={faCircle} className="text-orange-400 text-lg pr-1" />
-                                    EN PISO
+                                    En produccion
                                 </div>
                                 :
                                 Verify == 3 ?
@@ -49,13 +49,13 @@ export const UrsEstatusComponent = ({ Process, Verify }: UrsEstatusComponentProp
                                     Verify == 4 ?
                                         <div className="flex items-center text-orange-500 uppercase bg-orange-50 h-7 mt-2 rounded-lg text-[10px] border border-orange-200 px-2">
                                             <FontAwesomeIcon icon={faCircle} className="text-orange-400 text-lg pr-1" />
-                                            Embarcado
+                                            En proceso de embarque
                                         </div>
                                         :
                                         Verify == 5 ?
                                             <div className="flex items-center text-green-500 uppercase bg-green-50 h-7 mt-2 rounded-lg text-[10px] border border-green-200 px-2">
                                                 <FontAwesomeIcon icon={faCircle} className="text-green-400 text-lg pr-1" />
-                                                Recibido
+                                                Embarcado
                                             </div>
                                             :
                                             <div>

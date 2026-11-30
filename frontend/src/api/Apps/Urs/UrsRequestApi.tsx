@@ -56,6 +56,19 @@ export async function UpdateUrsRequest({formData,id,idRequest}: UrsRequestCreate
     }
 }
 
+export async function UpdateUrsRequestMotive({formData,id,idRequest}: UrsRequestCreateProp) {
+    try {
+        const url = `/apps/urs/request/${id}/${idRequest}/motive`
+        const { data } = await api.put(url,formData)
+        return data
+    }
+    catch (error) {
+        if (isAxiosError(error) && error.response) {
+            throw new Error(error.response.data.error)
+        }
+    }
+}
+
 type CancelDateUrsRequestProp={
     id:number,
     idRequest:number

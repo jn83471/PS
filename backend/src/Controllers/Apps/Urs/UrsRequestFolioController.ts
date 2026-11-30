@@ -728,6 +728,19 @@ export class UrsRequestFolioController {
                         }
                     ]
                 })
+                const folios = await UrsRequests.findAll({
+                    attributes: ['id'],
+                    where: {
+                        id: req.UrsRequestsFolio.id
+                    }
+                });
+                await UrsRequestScannHistory.destroy({
+                    where: {
+                        UrsRequestsId: {
+                            [Op.in]: folios.map(x => x.id)
+                        }
+                    }
+                });
 
                 const dt = {
                     data: UrsRequestData,

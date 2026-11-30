@@ -143,7 +143,45 @@ export class UrsRequestController {
                 }
             })
 
-            return res.send(ursFolioId)
+            return res.send("Se ha realizado la corrección.")
+        } catch (error) {
+            const errors = new Error('Hubo algun problema en la solicitud.')
+            return res.status(401).json({ error: errors.message })
+        }
+
+    }
+    static UpdateMotive: any = async (req: Request, res: Response) => {
+        try {
+            const { ursFolioId, UrsRequestId } = req.params
+
+            if (req.UrsRequestsFolio.Process == 99) {
+                const error = new Error('El folio ya ha sido cancelado.')
+                return res.status(401).json({ error: error.message })
+            }
+            const { motive, UrsPriorityId,PlantId } = req.body
+
+            const validateRequest=await UrsRequests.findOne({
+                where: {
+                    id: UrsRequestId
+                
+                }
+            })
+            if(!validateRequest){
+                const error = new Error('Solicitud no encontrada.')
+                return res.status(401).json({ error: error.message })
+            }
+            const UrsRequestData = await UrsRequests.update({
+                Reason: motive,
+                UrsPriorityId,
+                PlantId
+            }, {
+                where: {
+                    id: UrsRequestId
+                
+                }
+            })
+
+            return res.send("Se ha cambiado la informacion correctamente")
         } catch (error) {
             const errors = new Error('Hubo algun problema en la solicitud.')
             return res.status(401).json({ error: errors.message })
@@ -189,19 +227,7 @@ export class UrsRequestController {
                         id: req.UrsRequestsFolio.id
                     }]
                 })
-            const folios = await UrsRequests.findAll({
-                attributes: ['id'],
-                where: {
-                    id: req.UrsRequestsFolio.id
-                }
-            });
-            await UrsRequestScannHistory.destroy({
-                where: {
-                    UrsRequestsId: {
-                        [Op.in]: folios.map(x => x.id)
-                    }
-                }
-            });
+            
             return res.send("Se ha cancelado la requisición de material.")
         }
         catch (error) {

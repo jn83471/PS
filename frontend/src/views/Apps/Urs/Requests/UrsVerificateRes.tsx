@@ -29,8 +29,8 @@ import { createUrsColumns } from "../../../../Utils/Urs/CreateUrsColumns";
 
 export const UrsVerificateRes = () => {
   const User = useAuthWithApps()
-
-  if (!User.isLoading && !hasPermission("URS", User.data, "Request")) return (<Navigate to="/urs" />)
+console.log(User)
+  if (!User.isLoading && (!hasPermission("URS", User.data, "Request") && !User?.data?.UrsProcessId)) return (<Navigate to="/urs" />)
 
   const progress = ['Solicitado', 'REVISION CPLOCAL', 'REVISION SMTS ', 'EN ESCANEO ', 'EMBARCADA'];
   const porcentaje = 0

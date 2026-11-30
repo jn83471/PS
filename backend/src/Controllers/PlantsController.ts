@@ -35,10 +35,22 @@ export class PlantsController {
         })
         return res.json(plants)
     }
-    /*if (!(req.User.Rols.CreatePlants)) {
-            const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
-            return res.status(401).json({ error: error.message })
-        }*/
+
+    static GetAllPlants: any = async (req: Request, res: Response) => {
+        const plants = await Plants.findAll({
+            where: {
+                status: true
+            }
+            ,
+            include: [
+                {
+                    model: Codes,
+                    as: "Code"
+                }
+            ]
+        })
+        return res.json(plants)
+    }
     static Show: any = async (req: Request, res: Response) => {
         if (!req.plants.status) {
             return res.status(404).send('Ya no se encuentra esta planta')
@@ -61,7 +73,7 @@ export class PlantsController {
             })
             const plants = await Plants.findOne({
                 where: {
-                    id:plant.id,
+                    id: plant.id,
                     status: true
                 }
                 ,
@@ -89,9 +101,9 @@ export class PlantsController {
             const { PlantId } = req.params
             const { name, defaultCode, type } = req.body
 
-           /* if (!req.plants.status) {
-                return res.status(404).send('Ya no se encuentra esta planta')
-            }*/
+            /* if (!req.plants.status) {
+                 return res.status(404).send('Ya no se encuentra esta planta')
+             }*/
 
             const plant = await Plants.update({
                 name: name,
@@ -108,7 +120,7 @@ export class PlantsController {
 
             const plants = await Plants.findOne({
                 where: {
-                    id:PlantId,
+                    id: PlantId,
                     status: true
                 }
                 ,

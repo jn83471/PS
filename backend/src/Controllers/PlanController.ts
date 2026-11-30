@@ -14,6 +14,7 @@ import { decrypt } from "../Utils/crypto";
 import { formatDate, normalizes, withTimeout } from "../Utils/Gnr";
 import { Clients } from "../Models/Client";
 import { formatDateUTC, formatDateUTCDate } from "../Utils/GetTimeZone";
+import  colors  from "colors";
 
 
 export class PlanController {
@@ -148,6 +149,7 @@ export class PlanController {
                 }
             }
             await Smhcas.bulkCreate(smh)
+            
 
             const plan = await Plans.findAll({
                 where: {
@@ -163,6 +165,9 @@ export class PlanController {
             const pl = []
             for (let i = 0; i < resultado.length; i++) {
 
+                console.log("------------------------")
+                console.log(JSON.stringify(resultado[i]))
+
                 if (!machines.includes(resultado[i]["col0"].toString().trim().toUpperCase())) {
                     continue
                 }
@@ -174,7 +179,7 @@ export class PlanController {
                     plan.find(x => x.machine == resultado[i]["col0"] &&
                         x.Shift == resultado[i]["col4"].toString().trim()[0].toUpperCase() && x.PartNumber == resultado[i]["col5"].trim().toUpperCase() &&
                         x.Customer == resultado[i]["col6"].trim().toUpperCase() && x.LevenDesign == resultado[i]["col7"].toString().trim().toUpperCase() && x.Shortpart == resultado[i]["col8"].trim().toUpperCase()) == null) {
-                    pl.push({
+                            pl.push({
                         machine: resultado[i]["col0"].toString().trim().toUpperCase(),
                         Capacity: resultado[i]["col1"] == "" || resultado[i]["col1"] == null ? 0 : parseFloat(resultado[i]["col1"]),
                         Line: resultado[i]["col2"].trim().toUpperCase(),
@@ -270,7 +275,7 @@ export class PlanController {
 
                         upd.Line = resultado[i]["col2"].trim().toUpperCase()
                         upd.Program = resultado[i]["col3"].trim().toUpperCase()
-                        upd.Capacity = resultado[i]["col1"] == "" || resultado[i]["col1"] == null ? 0 : parseFloat(resultado[i]["col1"])
+                        upd.Capacity = resultado[i]["col1"] == "" || resultado[i]["col1"] == null ? 0 : parseFloat(resultado[i]["col1"].trim())
                         upd.d1 = resultado[i]["col10"] == "" || resultado[i]["col10"] == null ? 0 : resultado[i]["col10"].toString().split(".")[0]
                         upd.d2 = resultado[i]["col11"] == "" || resultado[i]["col11"] == null ? 0 : resultado[i]["col11"].toString().split(".")[0]
                         upd.d3 = resultado[i]["col12"] == "" || resultado[i]["col12"] == null ? 0 : resultado[i]["col12"].toString().split(".")[0]

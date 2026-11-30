@@ -1,13 +1,13 @@
-import { faClock, faPlus } from "@fortawesome/free-solid-svg-icons"
+import { faCancel, faClock, faPlus } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { formatDateUTC, formDateHours } from "../../../../Utils/Date"
 import { formatFolio } from "../../../../Utils/Urs"
 import { DataGrid } from "@mui/x-data-grid"
 
 type UrsVerificateFolioDesktopProp={
-    id,TimeZone,data,Requests,column,columns,HandleSecondVeryfyFolio 
+    id,TimeZone,data,Requests,column,columns,HandleSecondVeryfyFolio,HandleCancelFolio
 }
-export const UrsVerificateFolioDesktop = ({id,TimeZone,data,Requests,column,columns,HandleSecondVeryfyFolio }:UrsVerificateFolioDesktopProp) => {
+export const UrsVerificateFolioDesktop = ({id,TimeZone,data,Requests,column,columns,HandleSecondVeryfyFolio,HandleCancelFolio }:UrsVerificateFolioDesktopProp) => {
     return (
         <>
             <div className="flex flex-col lg:flex-row py-2">
@@ -220,12 +220,12 @@ export const UrsVerificateFolioDesktop = ({id,TimeZone,data,Requests,column,colu
 
                 </div>
                 <div className="md:px-4 py-3 flex flex-row justify-end">
-                    {/*<button onClick={HandleCancelFolio} type="button" className="py-2 px-4 bg-red-500 text-white rounded hover:bg-gray-700 mr-2">
+                    <button onClick={HandleCancelFolio} type="button" className="py-2 px-4 bg-red-500 text-white rounded hover:bg-gray-700 mr-2">
                         <FontAwesomeIcon icon={faCancel} /> Cancelar
-                    </button>*/}
+                    </button>
                     <form onSubmit={HandleSecondVeryfyFolio}>
                         <button type="submit" className="py-2 px-4 bg-blue-900 text-white rounded font-medium hover:bg-blue-700 mr-2 transition duration-500">
-                            <FontAwesomeIcon icon={faPlus} /> Guardar
+                            <FontAwesomeIcon icon={faPlus} /> Verificar
                         </button>
                     </form>
 

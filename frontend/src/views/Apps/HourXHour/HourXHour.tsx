@@ -208,6 +208,7 @@ export const HourXHour = () => {
               </div>
 
               <CustomSelect
+                disabled={false}
                 label="Turno"
                 value={Shift}
                 onChange={(item) => {

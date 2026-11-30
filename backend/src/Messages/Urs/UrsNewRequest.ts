@@ -4,7 +4,7 @@ import { formDateHours } from "../../Utils/GetTimeZone";
 
 export const UrsSendNewRequest = ({ data, folio, title, to }) => {
 
-    sendEmail('URS', 'Urs', to, `<!DOCTYPE html>
+    sendEmail(`Nueva orden generada #URS ${folio.id.toString().padStart(10, '0')}`,"URS" ,to, `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -53,8 +53,8 @@ export const UrsSendNewRequest = ({ data, folio, title, to }) => {
                             color:#0f2d69;
                             margin-top:10px;
                         ">
-                            Se ha generado una nueva solicitud de envío
-                            urgente en el sistema SMTS.
+                            Solicitud de Orden Nueva
+                            Se ha generado una nueva solicitud de envío urgente en el sistema URS. Revisar fecha y cantidades solicitadas.
                         </div>
 
                         
@@ -321,7 +321,11 @@ padding: 25px;
 
 export const UrsSendNewRequestVerification2 = ({ data, folio, title, to }) => {
 
-    sendEmail('URS', 'Urs', to, `<!DOCTYPE html>
+    sendEmail( data.filter(elm=>elm.ProposedDate!=null).length==0?
+                                `La orden ha sido aceptada #URS${folio.id.toString().padStart(10, '0')}`
+                                :
+                                `Se han efectuado modificaciones a la orden #URS${folio.id.toString().padStart(10, '0')}`
+                            ,"URS", to, `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -371,9 +375,9 @@ export const UrsSendNewRequestVerification2 = ({ data, folio, title, to }) => {
                             margin-top:10px;
                         ">
                             ${data.filter(elm=>elm.ProposedDate!=null).length==0?
-                                "La solicitud ha sido aprobada. Ya puede proceder con la revisión del producto"
+                                "La orden ha sido aceptada, se procede con la ejecución."
                                 :
-                                "Se han realizado modificaciones a la solicitud. Ya puede proceder con la revisión del producto."
+                                "Se han efectuado modificaciones a la orden. STMS verificar las actualizaciones y confirmar si es factible esta solicitud."
                             }
                         </div>
 
@@ -694,7 +698,7 @@ line-height:18px;
 
 export const UrsSendNewRequestVerification3 = ({ data, folio, title, to }) => {
 
-    sendEmail('URS', 'Urs', to, `<!DOCTYPE html>
+    sendEmail(`Se ha generado una nueva orden #URS${folio.id.toString().padStart(10, '0')}`,"URS", to, `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -743,7 +747,7 @@ export const UrsSendNewRequestVerification3 = ({ data, folio, title, to }) => {
                             color:#0f2d69;
                             margin-top:10px;
                         ">
-                            Se ha generado una nueva orden pendiente de escaneo.
+                            Se ha generado una nueva orden, proceda con su producción y escaneo.
                         </div>
 
                     </td>
@@ -1014,7 +1018,7 @@ font-weight:bold;
 }
 export const UrsSendNewRequestVerification32 = ({ data, folio, title, to }) => {
 
-    sendEmail('URS', 'Urs', to, `<!DOCTYPE html>
+    sendEmail(`Proceso de escaneo #URS${folio.id.toString().padStart(10, '0')}`,"URS", to, `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -1063,7 +1067,7 @@ export const UrsSendNewRequestVerification32 = ({ data, folio, title, to }) => {
                             color:#0f2d69;
                             margin-top:10px;
                         ">
-                           Se ha completado una nueva orden pendiente de escaneo. 
+                          Se ha completado el proceso de escaneo.
                         </div>
 
                     </td>
@@ -1335,7 +1339,7 @@ font-weight:bold;
 
 export const UrsSendNewRequestVerification4 = ({ data, folio, title, to }) => {
 
-    sendEmail('URS', 'Urs', to, `<!DOCTYPE html>
+    sendEmail( `Confirmación de la Orden Escaneada #urs${folio.id.toString().padStart(10, '0')}`,'URS', to, `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -1384,7 +1388,7 @@ export const UrsSendNewRequestVerification4 = ({ data, folio, title, to }) => {
                             color:#0f2d69;
                             margin-top:10px;
                         ">
-                            El pedido ha sido escaneado y está pendiente de verificación.
+                            Confirme que las piezas aseguradas cumplen con el requerimiento.
                         </div>
                     </td>
 
@@ -1655,7 +1659,7 @@ font-weight:bold;
 
 export const UrsSendNewRequestVerification5 = ({ data, folio, title, to }) => {
 
-    sendEmail('URS', 'Urs', to, `<!DOCTYPE html>
+    sendEmail(`ASN generado #URS${folio.id.toString().padStart(10, '0')}`,'URS', to, `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -1704,7 +1708,7 @@ export const UrsSendNewRequestVerification5 = ({ data, folio, title, to }) => {
                             color:#0f2d69;
                             margin-top:10px;
                         ">
-                            Orden embarcada en ASN
+                            Orden con ASN generado y en espera de su recolección.
                         </div>
 
                     </td>
@@ -1976,7 +1980,7 @@ font-weight:bold;
 
 export const UrsSendNewRequestVerification6 = ({ data, folio, title, to }) => {
 
-    sendEmail('URS', 'Urs', to, `<!DOCTYPE html>
+    sendEmail( `Orden Embarcada #URS${folio.id.toString().padStart(10, '0')}`,'URS', to, `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -2025,7 +2029,7 @@ export const UrsSendNewRequestVerification6 = ({ data, folio, title, to }) => {
                             color:#0f2d69;
                             margin-top:10px;
                         ">
-                           El pedido fue entregado y verificado
+                           La orden ha sido embarcada y recolectada.
                         </div>
 
                     </td>
@@ -2297,7 +2301,7 @@ font-weight:bold;
 
 export const UrsSendNewRequestVerificationCancel = ({ data, folio, title, to }) => {
 
-    sendEmail('URS', 'Urs', to, `<!DOCTYPE html>
+    sendEmail( `Orden cancelada ${folio.id.toString().padStart(10, '0')}`,'URS', to, `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -2346,7 +2350,7 @@ export const UrsSendNewRequestVerificationCancel = ({ data, folio, title, to }) 
                             color:#0f2d69;
                             margin-top:10px;
                         ">
-                           Pedido cancelado
+                           Orden Cancelada
                         </div>
 
                     </td>
@@ -2617,9 +2621,7 @@ font-weight:bold;
 }
 
 export const UrsSendHrs = ({ data, folio, title, to }) => {
-    console.log('UrsSendHrs', { data, folio, title, to })
-
-    sendEmail('URS', 'Urs', to, `<!DOCTYPE html>
+    sendEmail(`Cambio de PickUp en #URS${folio.id.toString().padStart(10, '0')}`,'URS', to, `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">

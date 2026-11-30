@@ -7,11 +7,9 @@ export async function GetMachines() {
         //console.log(formData)
         const url = `/machine`
         const { data } = await api.get(url)
-        console.log(data)
         return data
     }
     catch (error) {
-        console.log("paso")
         if (isAxiosError(error) && error.response) {
             throw new Error(error.response.data.error)
         }
@@ -22,11 +20,9 @@ export async function CreateMachine(formData:MachineForm) {
         //console.log(formData)
         const url = `/machine`
         const { data } = await api.post(url,formData)
-        console.log(data)
         return data
     }
     catch (error) {
-        console.log("paso")
         if (isAxiosError(error) && error.response) {
             throw new Error(error.response.data.error)
         }
@@ -43,11 +39,9 @@ export async function UpdateMachines({formData,id}: UpdateMachineProp) {
         //console.log(formData)
         const url = `/machine/${id}`
         const { data } = await api.put(url,formData)
-        console.log(data)
         return data
     }
     catch (error) {
-        console.log("paso")
         if (isAxiosError(error) && error.response) {
             throw new Error(error.response.data.error)
         }
@@ -60,11 +54,9 @@ export async function DeleteMachine(id:number) {
         //console.log(formData)
         const url = `/machine/${id}`
         const { data } = await api.delete(url)
-        console.log(data)
         return data
     }
     catch (error) {
-        console.log("paso")
         if (isAxiosError(error) && error.response) {
             throw new Error(error.response.data.error)
         }

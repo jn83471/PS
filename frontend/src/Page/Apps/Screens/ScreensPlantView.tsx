@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query"
-import { GetPlants } from "../../../api/PlantsApi"
+import { GetAllPlants } from "../../../api/PlantsApi"
 import { Link } from "react-router-dom"
 
 export const ScreensPlantView = () => {
     const { data, isError, isLoading, error } = useQuery({
-        queryKey: ['Plant'],
-        queryFn: GetPlants,
+        queryKey: ['Plants'],
+        queryFn: GetAllPlants,
         retry: false
     })
     const a = "planta 4"
@@ -24,7 +24,7 @@ export const ScreensPlantView = () => {
                             Programa de Producción
                         </h2>
                     </div>
-                    <div className="grid md:grid-cols-6 sm:grid-cols-3 grid-cols-2 gap-2 px-6 py-5">
+                    <div className="grid x:grid-cols-6 lg:grid-cols-4 sm:grid-cols-3 grid-cols-2 gap-2 px-6 py-5">
                         {
                             data?.map(element => (
                                 <Link to={`/Screens/${element.id}`} className="border-blue-600/75 p-2 border rounded-2xl text-center shadow-xl shadow-blue-600/25 

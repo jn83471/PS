@@ -89,46 +89,6 @@ export const UrsNewRequest = () => {
           </small>
         </div>
         <div className="border border-gray-200 py-2 grid sm:grid-cols-1 md:grid-cols-3 rounded-2xl">
-          {/*<div className="border-r  border-r-gray-200 p-1 flex items-center gap-2">
-            <FontAwesomeIcon icon={faBox} className="text-3xl text-red-500" />
-            <div className="px-2">
-              <div>
-                Motivo
-              </div>
-              <div>
-                {getValues("motive")}
-              </div>
-            </div>
-          </div>
-          <div className="border-r border-t md:border-t-0 border-t-gray-200 border-r-gray-200 p-1 flex items-center gap-2">
-            <FontAwesomeIcon icon={faCar} className="text-3xl text-green-500" />
-            <div className="px-2">
-              <div>
-                Método
-              </div>
-              <div>
-                {
-                  data?.find(x => x.id == getValues("UrsPriorityId"))?.Level == 1 ?
-                    <FontAwesomeIcon className="pr-2 text-red-500" icon={faCircle} />
-                    :
-                    <FontAwesomeIcon className="pr-2 text-gray-500" icon={faCircle} />
-                }
-                {data?.find(x => x.id == getValues("UrsPriorityId"))?.name}
-              </div>
-            </div>
-          </div>
-          <div className="border-r border-t md:border-t-0 border-t-gray-200 border-r-gray-200 p-1 flex items-center gap-2">
-            <FontAwesomeIcon icon={faClock} className="text-3xl text-blue-500" />
-            <div className="px-2">
-              <div>
-                Fecha propuesta
-              </div>
-              <div>
-                {getValues("ProposedDate")}
-              </div>
-            </div>
-          </div>
-*/}
         </div>
       </div>
 
@@ -322,56 +282,12 @@ export const UrsNewRequest = () => {
 
 
         </div>
-
-        {/*<div className="overflow-x-auto rounded-lg border border-gray-200">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                {
-                  columns.map((e, index) => (
-                    <th key={`col${index}`} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{e}</th>
-                  ))
-                }
-
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200 animate-pulse">
-              {
-                Array.from({ length: 11 }).map((_, index) => (<tr key={`Columns${index}`}>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="h-4 bg-gray-200 rounded w-full"></div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="h-4 bg-gray-200 rounded w-full"></div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="h-4 bg-gray-200 rounded w-full"></div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="h-4 bg-gray-200 rounded w-full"></div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="h-4 bg-gray-200 rounded w-full"></div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="h-4 bg-gray-200 rounded w-full"></div>
-                  </td>
-                </tr>))
-              }
-
-
-            </tbody>
-          </table>
-        </div>*/}
         <div className="md:px-4 py-3 flex flex-row justify-end">
           <button type="button" className="py-2 px-4 bg-red-500 text-white rounded hover:bg-gray-700 mr-2">
             <FontAwesomeIcon icon={faCancel} /> Cancelar
           </button>
           <button type="submit" className="py-2 px-4 bg-blue-900 text-white rounded font-medium hover:bg-blue-700 mr-2 transition duration-500">
-            <FontAwesomeIcon icon={faPlus} /> Guardar
+            <FontAwesomeIcon icon={faPlus} /> Solicitar
           </button>
         </div>
       </form>

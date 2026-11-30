@@ -87,9 +87,6 @@ export class UrsScannController {
                 })
             }
 
-
-
-
             const UrsRequest = await UrsRequests.findAll({
                 where: [{
                     Process: {

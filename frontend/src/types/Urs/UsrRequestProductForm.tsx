@@ -8,7 +8,8 @@ export const UsrRequestProductFormSchema = z.object({
     UrsPriorityId:z.number(),
     Qty:z.number(),
     ProposedDate: z.string(),
-    PlantId: z.number()
+    PlantId: z.number(),
+    motive: z.string()
 })
 
 export type UsrRequestProduct = z.infer<typeof UsrRequestProductFormSchema>
@@ -16,3 +17,5 @@ export type UsrRequestProduct = z.infer<typeof UsrRequestProductFormSchema>
 export type CreateUsrRequestProduct = Pick<UsrRequestProduct, 'CodesId'|'PartNumber'|'PlantId'>
 
 export type UpdateUrsRequestProduct = Pick<UsrRequestProduct, 'ProposedDate'>
+
+export type UpdateUrsMotive = Pick<UsrRequestProduct, 'UrsPriorityId'|'motive'>

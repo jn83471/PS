@@ -31,6 +31,7 @@
     margin-left: 1rem;
     border-radius: .5rem;
     position: relative;
+    overflow: hidden;
 }
 
 .mycalendar .fc-F4.fc-AY .fc-W4 {
