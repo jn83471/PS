@@ -11,10 +11,10 @@ import { Smhcas } from "../Models/SMHCAS";
 import { Op, QueryTypes, Sequelize } from "sequelize";
 import { DBConfig, TenantConnection } from "../config/TenantConnection";
 import { decrypt } from "../Utils/crypto";
-import { formatDate, normalizes, withTimeout } from "../Utils/Gnr";
+import { formatDate, formatDateNow, normalizes, withTimeout } from "../Utils/Gnr";
 import { Clients } from "../Models/Client";
-import { formatDateUTC, formatDateUTCDate } from "../Utils/GetTimeZone";
-import  colors  from "colors";
+import { formatDateUTC, formatDateUTCDate, formatDateUTCFromDate } from "../Utils/GetTimeZone";
+import colors from "colors";
 
 
 export class PlanController {
@@ -36,6 +36,8 @@ export class PlanController {
             dt.getMonth() + 1,
             1
         );
+
+
 
 
         let machines = []
@@ -149,7 +151,7 @@ export class PlanController {
                 }
             }
             await Smhcas.bulkCreate(smh)
-            
+
 
             const plan = await Plans.findAll({
                 where: {
@@ -172,6 +174,7 @@ export class PlanController {
                     continue
                 }
 
+
                 if (pl.find(x => x.machine == resultado[i]["col0"] &&
                     x.Shift == resultado[i]["col4"].toString().trim()[0].toUpperCase() && x.PartNumber == resultado[i]["col5"].trim().toUpperCase() &&
                     x.Customer == resultado[i]["col6"].trim().toUpperCase() && x.LevenDesign == resultado[i]["col7"].toString().trim().toUpperCase() && x.Shortpart == resultado[i]["col8"].trim().toUpperCase()) == null
@@ -179,9 +182,9 @@ export class PlanController {
                     plan.find(x => x.machine == resultado[i]["col0"] &&
                         x.Shift == resultado[i]["col4"].toString().trim()[0].toUpperCase() && x.PartNumber == resultado[i]["col5"].trim().toUpperCase() &&
                         x.Customer == resultado[i]["col6"].trim().toUpperCase() && x.LevenDesign == resultado[i]["col7"].toString().trim().toUpperCase() && x.Shortpart == resultado[i]["col8"].trim().toUpperCase()) == null) {
-                            pl.push({
+                    pl.push({
                         machine: resultado[i]["col0"].toString().trim().toUpperCase(),
-                        Capacity: resultado[i]["col1"] == "" || resultado[i]["col1"] == null ? 0 : parseFloat(resultado[i]["col1"]),
+                        Capacity: resultado[i]["col1"]?.trim() == "" || resultado[i]["col1"] == null ? 0 : parseFloat(resultado[i]["col1"].toString()),
                         Line: resultado[i]["col2"].trim().toUpperCase(),
                         Program: resultado[i]["col3"].trim().toUpperCase(),
                         Shift: resultado[i]["col4"].toString()[0].toUpperCase(),
@@ -231,6 +234,7 @@ export class PlanController {
                     const upd = plan.find(x => x.machine == resultado[i]["col0"] &&
                         x.Shift == resultado[i]["col4"].toString().trim()[0].toUpperCase() && x.PartNumber == resultado[i]["col5"].trim().toUpperCase() &&
                         x.Customer == resultado[i]["col6"].trim().toUpperCase() && x.LevenDesign == resultado[i]["col7"].toString().trim().toUpperCase() && x.Shortpart == resultado[i]["col8"].trim().toUpperCase())
+                    console.log("Adding new plan for machine: " + resultado[i]["col0"].toString().trim().toUpperCase())
 
                     if (upd != null) {
 
@@ -275,7 +279,7 @@ export class PlanController {
 
                         upd.Line = resultado[i]["col2"].trim().toUpperCase()
                         upd.Program = resultado[i]["col3"].trim().toUpperCase()
-                        upd.Capacity = resultado[i]["col1"] == "" || resultado[i]["col1"] == null ? 0 : parseFloat(resultado[i]["col1"].trim())
+                        upd.Capacity = resultado[i]["col1"] == "" || resultado[i]["col1"] == null ? 0 : parseFloat((resultado[i]["col1"].toString().trim() ?? 0))
                         upd.d1 = resultado[i]["col10"] == "" || resultado[i]["col10"] == null ? 0 : resultado[i]["col10"].toString().split(".")[0]
                         upd.d2 = resultado[i]["col11"] == "" || resultado[i]["col11"] == null ? 0 : resultado[i]["col11"].toString().split(".")[0]
                         upd.d3 = resultado[i]["col12"] == "" || resultado[i]["col12"] == null ? 0 : resultado[i]["col12"].toString().split(".")[0]
@@ -316,7 +320,7 @@ export class PlanController {
                             ]
                         })
                         //if (upd.id == 1) {
-                            console.log("modificado", data)
+                        console.log("modificado", data)
                         //}
                     }
                     else {
@@ -337,6 +341,7 @@ export class PlanController {
         }
         catch (error) {
             //const error = new Error('La maquina no fue encontrada')
+            console.log(error)
             return res.status(401).json({ error: error.message })
         }
     }
@@ -541,17 +546,21 @@ export class PlanController {
         //const { fecha } = req.body || req.params
         const fecha = req.body?.fecha || req.query?.fecha;
         const shift = req.body?.shift || req.query?.shift;
+        let [year, month, day] = fecha
+            .split("-")
+            .map(Number);
+        day = 1
 
-
-
-        const dt = formatDateUTCDate(fecha ?? '2025-04-01')
-        dt.setDate(0)
+        const dt = new Date(year, month - 1, day);
 
         const inicioSiguienteMes = new Date(
             dt.getFullYear(),
-            dt.getMonth() + 2,
+            dt.getMonth() + 1,
             1
         );
+
+        console.log("Inicio del mes: " + dt)
+        console.log("Inicio del siguiente mes: " + inicioSiguienteMes)
 
         let machines = []
         if (req.User.PlantId == null) {
@@ -560,7 +569,8 @@ export class PlanController {
                     {
                         status: true,
                     }
-                ]
+                ],
+                logging: false
             })
             machines = machine.map(row => row.machineCode);
         }
@@ -572,7 +582,7 @@ export class PlanController {
                         PlantId: req.User?.PlantId
                     }
                 ]
-            })
+            , logging: false })
             machines = machine.map(row => row.machineCode);
         }
 
@@ -641,7 +651,9 @@ export class PlanController {
         const data = []
 
         for (let index = 0; index < results.length; index++) {
-            data.push(...results[index]["value"]);
+            if (results[index].status === "fulfilled") {
+                data.push(...results[index]["value"]);
+            }
         }
         if (shift == 0) {
             const plan = await Plans.findAll({
@@ -653,7 +665,8 @@ export class PlanController {
                     machine: {
                         [Op.in]: machines
                     },
-                }
+                },
+                logging: false
             })
 
             const plantConvert: Plans[] = []
@@ -818,7 +831,8 @@ export class PlanController {
     }
 
 
-    static GetAllPiecesByMonth = async (sequelize: Sequelize, fecha: Date, shift: number) => {
+    static GetAllPiecesByMonth = async (sequelize: Sequelize, fechas: Date, shift: number) => {
+        const fecha = new Date(fechas)
         let hours = null
         if (shift == 1) {
             hours = process.env.HOURSTA.split('|')
@@ -845,66 +859,63 @@ export class PlanController {
         }
         if (shift == 0) {
             const data = process.env.HOURSTA.split('|')
-            dt.START = formatDate(fecha) + " " + data[0] + ":00:00"
+            dt.START = formatDateUTCFromDate(fecha) + " " + data[0] + ":00:00"
 
-            const inicioSiguienteMes = new Date(
-                fecha.getFullYear(),
-                fecha.getMonth() + 1,
-                1
-            );
+            const inicioSiguienteMes = fecha
+            inicioSiguienteMes.setMonth(inicioSiguienteMes.getMonth() + 1)
+
             const n = inicioSiguienteMes
-            dt.END = formatDate(n) + " " + data[0] + ":00:00"
+            dt.END = formatDateUTCFromDate(n) + " " + data[0] + ":00:00"
         }
         else if (shift == 1) {
             const data = process.env.HOURSTA.split('|')
 
-            dt.START = formatDate(fecha) + " " + data[0] + ":00:00"
+            dt.START = formatDateUTCFromDate(fecha) + " " + data[0] + ":00:00"
             if (parseInt(data[2]) > 0) {
 
 
-                const inicioSiguienteMes = new Date(
-                    fecha.getFullYear(),
-                    fecha.getMonth() + 2,
-                    1
-                );
+                const inicioSiguienteMes = fecha
+                inicioSiguienteMes.setMonth(inicioSiguienteMes.getMonth() + 1)
                 //const n = fecha.setDate(f.getDate() + 1)
-                dt.END = formatDate(inicioSiguienteMes) + " " + data[1] + ":00:00"
+                dt.END = formatDateUTCFromDate(inicioSiguienteMes) + " " + data[1] + ":00:00"
             }
             else {
-                const inicioSiguienteMes = new Date(
-                    fecha.getFullYear(),
-                    fecha.getMonth() + 1,
-                    1
-                );
+                const inicioSiguienteMes = fecha
+                inicioSiguienteMes.setMonth(inicioSiguienteMes.getMonth() + 1)
+                
                 const n = inicioSiguienteMes
-                dt.END = formatDate(n) + " " + data[1] + ":00:00"
+                dt.END = formatDateUTCFromDate(n) + " " + data[1] + ":00:00"
             }
         }
         else {
             const data = process.env.HOURSTB.split('|')
-            dt.START = formatDate(fecha) + " " + data[0] + ":00:00"
+            //dt.START = formatDateNow(fecha) + " " + data[0] + ":00:00"
+            dt.START = formatDateUTCFromDate(fecha) + " " + data[0] + ":00:00"
             if (parseInt(data[2]) > 0) {
-                const inicioSiguienteMes = new Date(
-                    fecha.getFullYear(),
-                    fecha.getMonth() + 1,
-                    1
-                );
+                const inicioSiguienteMes = new Date(fecha)
+                //inicioSiguienteMes.setMonth(inicioSiguienteMes.getMonth() + 1)
                 //const n = fecha.setDate(fecha.getDate() + 1)
-                dt.END = formatDate(inicioSiguienteMes) + " " + data[1] + ":00:00"
+                dt.END = formatDateUTCFromDate(inicioSiguienteMes) + " " + data[1] + ":00:00"
             }
             else {
-                const inicioSiguienteMes = new Date(
-                    fecha.getFullYear(),
-                    fecha.getMonth() + 1,
-                    1
-                );
+                const inicioSiguienteMes = new Date(fecha)
+                //inicioSiguienteMes.setMonth(inicioSiguienteMes.getMonth() + 1)
+
                 const n = inicioSiguienteMes
-                dt.END = formatDate(n) + " " + data[1] + ":00:00"
+                dt.END = formatDateUTCFromDate(n) + " " + data[1] + ":00:00"
             }
         }
         /*HOURSTA=7|17|0
     HOURSTB=17|2|1
     HOURSTC=2|6|0*/
+    console.log("Query result: ------------------------")
+        console.log({
+            START: dt.START,
+            ENDS: dt.END,
+            ST: dt.ST,
+            EN: dt.EN,
+            FIN: "FIN"
+        })
 
         const result = await sequelize.query<{
             line_c: string;
@@ -919,15 +930,10 @@ export class PlanController {
                 EN: hours[1]
             },
             type: QueryTypes.SELECT,
+            logging: false
         });
 
-        console.log({
-            START: dt.START,
-            ENDS: dt.END,
-            ST: dt.ST,
-            EN: dt.EN,
-            FIN: "FIN"
-        })
+        
 
 
         //console.log(result)

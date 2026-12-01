@@ -64,7 +64,8 @@ export const autenticate: any = async (req: Request, res: Response, next: NextFu
                         ]
                     },
 
-                ]
+                ],
+                logging: false
             })
             if (!user) {
                 res.status(500).json({ error: "Token no valido" })
@@ -146,7 +147,8 @@ export const autenticateWithApps: any = async (req: Request, res: Response, next
                         ]
                     },
 
-                ]
+                ],
+                logging: false
             })
             if (!user) {
                 res.status(500).json({ error: "Token no valido" })
