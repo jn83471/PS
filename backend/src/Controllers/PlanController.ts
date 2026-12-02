@@ -184,7 +184,8 @@ export class PlanController {
                         x.Customer == resultado[i]["col6"].trim().toUpperCase() && x.LevenDesign == resultado[i]["col7"].toString().trim().toUpperCase() && x.Shortpart == resultado[i]["col8"].trim().toUpperCase()) == null) {
                     pl.push({
                         machine: resultado[i]["col0"].toString().trim().toUpperCase(),
-                        Capacity: resultado[i]["col1"]?.trim() == "" || resultado[i]["col1"] == null ? 0 : parseFloat(resultado[i]["col1"].toString()),
+                        Capacity: resultado[i]["col1"] == null || resultado[i]["col1"].toString().trim() === "" ? 0 : Number(resultado[i]["col1"].toString().trim()),
+                        //Capacity: resultado[i]["col1"]?.trim() == "" || resultado[i]["col1"] == null ? 0 : parseFloat(resultado[i]["col1"].toString()),
                         Line: resultado[i]["col2"].trim().toUpperCase(),
                         Program: resultado[i]["col3"].trim().toUpperCase(),
                         Shift: resultado[i]["col4"].toString()[0].toUpperCase(),

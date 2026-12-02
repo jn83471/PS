@@ -1286,6 +1286,7 @@ export const PlanViewDesktop = ({
                                     tableTitle
                                 }
                                 data={plan}
+                                size={10}
                                 columns={
                                     columns
                                 }
