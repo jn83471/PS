@@ -1,28 +1,29 @@
 import {
     useMemo,
     useState,
+    type ChangeEvent,
     type Dispatch,
     type MouseEvent,
     type SetStateAction
 } from "react"
 
-import dayjs, {
-    type Dayjs
-} from "dayjs"
+import dayjs, { type Dayjs } from "dayjs"
 
 import Checkbox from "@mui/material/Checkbox"
+import Chip from "@mui/material/Chip"
 import FormControl from "@mui/material/FormControl"
 import FormControlLabel from "@mui/material/FormControlLabel"
+import IconButton from "@mui/material/IconButton"
+import InputAdornment from "@mui/material/InputAdornment"
 import InputLabel from "@mui/material/InputLabel"
 import MenuItem from "@mui/material/MenuItem"
 import Select, {
     type SelectChangeEvent
 } from "@mui/material/Select"
-import Chip from "@mui/material/Chip"
+import TextField from "@mui/material/TextField"
+import Tooltip from "@mui/material/Tooltip"
 
-import {
-    DatePicker
-} from "@mui/x-date-pickers/DatePicker"
+import { DatePicker } from "@mui/x-date-pickers/DatePicker"
 
 import type {
     CellClassParams,
@@ -31,15 +32,15 @@ import type {
     ValueFormatterParams
 } from "ag-grid-community"
 
-import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined"
-import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded"
 import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded"
+import ClearRoundedIcon from "@mui/icons-material/ClearRounded"
+import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined"
 import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded"
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded"
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded"
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded"
 
-import {
-    ReactTable
-} from "../../../components/Gnr/ReactTable"
+import { ReactTable } from "../../../components/Gnr/ReactTable"
 
 import type {
     DailyStatus,
@@ -48,42 +49,24 @@ import type {
 
 type PlanViewDesktopProps = {
     fecha: Dayjs | null
-
-    setFecha: Dispatch<
-        SetStateAction<Dayjs | null>
-    >
+    setFecha: Dispatch<SetStateAction<Dayjs | null>>
 
     plant: string
-
-    setPlant: (
-        plant: string
-    ) => void
-
+    setPlant: (plant: string) => void
     plants: string[]
 
     machine: string
-
-    setMachine: Dispatch<
-        SetStateAction<string>
-    >
-
+    setMachine: Dispatch<SetStateAction<string>>
     machines: string[]
 
     plan: PlanViewRow[]
 
     summarize: boolean
-
-    setSummarize: Dispatch<
-        SetStateAction<boolean>
-    >
+    setSummarize: Dispatch<SetStateAction<boolean>>
 
     column?: unknown
-
     shift?: number
-
-    setShift?: Dispatch<
-        SetStateAction<number>
-    >
+    setShift?: Dispatch<SetStateAction<number>>
 }
 
 type PlanSummary = {
@@ -91,17 +74,26 @@ type PlanSummary = {
     inProgressRecords: number
 }
 
+type PlanStatusFilter =
+    | "complete"
+    | "current"
+    | "ahead"
+    | "delayed"
+
+type StatusFilterColor =
+    | "green"
+    | "blue"
+    | "amber"
+    | "red"
+
 type DailyValueInformation = {
     originalValue: string
     missingValue: number | null
 }
 
 type DailyValueCellProps = {
-    params:
-        ICellRendererParams<PlanViewRow>
-
+    params: ICellRendererParams<PlanViewRow>
     showMissing: boolean
-
     onToggle: () => void
 }
 
@@ -111,15 +103,61 @@ const formatNumber = (
     const numericValue =
         Number(value ?? 0)
 
-    if (
-        !Number.isFinite(
-            numericValue
-        )
-    ) {
+    if (!Number.isFinite(numericValue)) {
         return "0"
     }
 
     return numericValue.toLocaleString()
+}
+
+const calculateAdherence = (
+    producedValue: unknown,
+    plannedValue: unknown
+): number => {
+    const produced =
+        Number(producedValue ?? 0)
+
+    const planned =
+        Number(plannedValue ?? 0)
+
+    if (
+        !Number.isFinite(produced) ||
+        !Number.isFinite(planned) ||
+        planned <= 0
+    ) {
+        return 0
+    }
+
+    const deviationPercentage =
+        (
+            Math.abs(
+                produced - planned
+            ) /
+            planned
+        ) * 100
+
+    return Math.max(
+        Number(
+            (
+                100 -
+                deviationPercentage
+            ).toFixed(1)
+        ),
+        0
+    )
+}
+
+const normalizeSearchText = (
+    value: unknown
+): string => {
+    return String(value ?? "")
+        .normalize("NFD")
+        .replace(
+            /[\u0300-\u036f]/g,
+            ""
+        )
+        .trim()
+        .toLocaleLowerCase("es-MX")
 }
 
 const getDailyValueInformation = (
@@ -265,8 +303,8 @@ const DailyValueCell = ({
             title={
                 canToggle
                     ? showMissing
-                        ? `Mostrar avance: ${information.originalValue}`
-                        : `Mostrar faltante: ${information.missingValue}`
+                        ? `Avance: ${information.originalValue}`
+                        : `Pendiente de producción: ${information.missingValue}`
                     : undefined
             }
             aria-label={
@@ -316,9 +354,7 @@ const getDailyCellClasses = (
             ]
 
         case "progress":
-            if (
-                day > currentDay
-            ) {
+            if (day > currentDay) {
                 return [
                     "plan-day-cell",
                     "plan-day-ahead"
@@ -338,6 +374,161 @@ const getDailyCellClasses = (
     }
 }
 
+const rowMatchesStatusFilter = (
+    row: PlanViewRow,
+    filter: PlanStatusFilter,
+    currentDay: number
+): boolean => {
+    if (filter === "complete") {
+        const produced =
+            Number(row.qty ?? 0)
+
+        const plannedToDate =
+            Number(
+                row.acumulate ?? 0
+            )
+
+        return (
+            plannedToDate > 0 &&
+            produced >= plannedToDate
+        )
+    }
+
+    for (
+        let day = 1;
+        day <= 31;
+        day++
+    ) {
+        const status = (
+            row[`d${day}_status`] ??
+            "pending"
+        ) as DailyStatus
+
+        if (
+            filter === "delayed" &&
+            status === "delayed"
+        ) {
+            return true
+        }
+
+        if (
+            filter === "current" &&
+            status === "progress" &&
+            day <= currentDay
+        ) {
+            return true
+        }
+
+        if (
+            filter === "ahead" &&
+            status === "progress" &&
+            day > currentDay
+        ) {
+            return true
+        }
+    }
+
+    return false
+}
+
+const getStatusFilterButtonClasses = (
+    isSelected: boolean,
+    color: StatusFilterColor
+): string => {
+    const baseClasses = [
+        "flex",
+        "items-center",
+        "gap-2",
+        "rounded-full",
+        "border",
+        "px-3",
+        "py-1.5",
+        "text-xs",
+        "font-semibold",
+        "transition-all",
+        "duration-150",
+        "focus:outline-none",
+        "focus:ring-2",
+        "focus:ring-offset-2",
+        "active:scale-95"
+    ]
+
+    const colorClasses = {
+        green: isSelected
+            ? [
+                "border-green-600",
+                "bg-green-600",
+                "text-white",
+                "shadow-sm",
+                "focus:ring-green-500"
+            ]
+            : [
+                "border-green-200",
+                "bg-green-50",
+                "text-green-700",
+                "hover:border-green-400",
+                "hover:bg-green-100",
+                "focus:ring-green-500"
+            ],
+
+        blue: isSelected
+            ? [
+                "border-blue-600",
+                "bg-blue-600",
+                "text-white",
+                "shadow-sm",
+                "focus:ring-blue-500"
+            ]
+            : [
+                "border-blue-200",
+                "bg-blue-50",
+                "text-blue-700",
+                "hover:border-blue-400",
+                "hover:bg-blue-100",
+                "focus:ring-blue-500"
+            ],
+
+        amber: isSelected
+            ? [
+                "border-amber-500",
+                "bg-amber-500",
+                "text-white",
+                "shadow-sm",
+                "focus:ring-amber-500"
+            ]
+            : [
+                "border-amber-300",
+                "bg-amber-50",
+                "text-amber-800",
+                "hover:border-amber-400",
+                "hover:bg-amber-100",
+                "focus:ring-amber-500"
+            ],
+
+        red: isSelected
+            ? [
+                "border-red-600",
+                "bg-red-600",
+                "text-white",
+                "shadow-sm",
+                "focus:ring-red-500"
+            ]
+            : [
+                "border-red-300",
+                "bg-red-50",
+                "text-red-700",
+                "hover:border-red-400",
+                "hover:bg-red-100",
+                "focus:ring-red-500"
+            ]
+    }
+
+    return [
+        ...baseClasses,
+        ...colorClasses[color]
+    ].join(" ")
+}
+
 export const PlanViewDesktop = ({
     fecha,
     setFecha,
@@ -351,6 +542,20 @@ export const PlanViewDesktop = ({
     summarize,
     setSummarize
 }: PlanViewDesktopProps) => {
+    const [
+        searchText,
+        setSearchText
+    ] = useState<string>("")
+
+    const [
+        selectedStatusFilters,
+        setSelectedStatusFilters
+    ] = useState<
+        Set<PlanStatusFilter>
+    >(
+        () => new Set()
+    )
+
     const [
         missingDailyCells,
         setMissingDailyCells
@@ -387,6 +592,36 @@ export const PlanViewDesktop = ({
         )
     }
 
+    const toggleStatusFilter = (
+        statusFilter:
+            PlanStatusFilter
+    ) => {
+        setSelectedStatusFilters(
+            currentFilters => {
+                const nextFilters =
+                    new Set(
+                        currentFilters
+                    )
+
+                if (
+                    nextFilters.has(
+                        statusFilter
+                    )
+                ) {
+                    nextFilters.delete(
+                        statusFilter
+                    )
+                } else {
+                    nextFilters.add(
+                        statusFilter
+                    )
+                }
+
+                return nextFilters
+            }
+        )
+    }
+
     const currentDay = useMemo(() => {
         const today = dayjs()
 
@@ -404,14 +639,72 @@ export const PlanViewDesktop = ({
             : selectedDate.daysInMonth()
     }, [fecha])
 
+    const filteredPlan =
+        useMemo<PlanViewRow[]>(() => {
+            const normalizedSearch =
+                normalizeSearchText(
+                    searchText
+                )
+
+            return plan.filter(row => {
+                if (
+                    normalizedSearch !== ""
+                ) {
+                    const searchableValues = [
+                        row.Line,
+                        row.machine,
+                        row.PartNumber,
+                        row.Shortpart,
+                        row.Customer,
+                        row.Program,
+                        row.Shift
+                    ]
+
+                    const matchesSearch =
+                        searchableValues.some(
+                            value =>
+                                normalizeSearchText(
+                                    value
+                                ).includes(
+                                    normalizedSearch
+                                )
+                        )
+
+                    if (!matchesSearch) {
+                        return false
+                    }
+                }
+
+                if (
+                    selectedStatusFilters
+                        .size === 0
+                ) {
+                    return true
+                }
+
+                return Array.from(
+                    selectedStatusFilters
+                ).some(statusFilter =>
+                    rowMatchesStatusFilter(
+                        row,
+                        statusFilter,
+                        currentDay
+                    )
+                )
+            })
+        }, [
+            plan,
+            searchText,
+            selectedStatusFilters,
+            currentDay
+        ])
+
     const summary =
         useMemo<PlanSummary>(() => {
             let delayedRecords = 0
+            let inProgressRecords = 0
 
-            let inProgressRecords =
-                0
-
-            plan.forEach(row => {
+            filteredPlan.forEach(row => {
                 let hasDelayedDay =
                     false
 
@@ -431,16 +724,14 @@ export const PlanViewDesktop = ({
                             | undefined
 
                     if (
-                        status ===
-                        "delayed"
+                        status === "delayed"
                     ) {
                         hasDelayedDay =
                             true
                     }
 
                     if (
-                        status ===
-                        "progress"
+                        status === "progress"
                     ) {
                         hasProgressDay =
                             true
@@ -451,9 +742,7 @@ export const PlanViewDesktop = ({
                     delayedRecords++
                 }
 
-                if (
-                    hasProgressDay
-                ) {
+                if (hasProgressDay) {
                     inProgressRecords++
                 }
             })
@@ -462,335 +751,262 @@ export const PlanViewDesktop = ({
                 delayedRecords,
                 inProgressRecords
             }
-        }, [plan])
+        }, [filteredPlan])
 
     const columns =
         useMemo<
             ColDef<PlanViewRow>[]
-        >(
-            () => {
-                const fixedColumns:
-                    ColDef<PlanViewRow>[] =
-                    [
-                        {
-                            field:
-                                "machine",
-                            headerName:
-                                "Línea",
-                            width: 150,
-                            minWidth: 150,
-                            maxWidth: 150,
-                            pinned: "left",
-                            lockPinned:
-                                true,
-                            suppressMovable:
-                                true,
-                            filter:
-                                "agTextColumnFilter",
-                            floatingFilter:
-                                true
-                        },
-                        {
-                            field:
-                                "PartNumber",
-                            headerName:
-                                "Número de parte",
-                            width: 150,
-                            minWidth: 150,
-                            maxWidth: 150,
-                            pinned: "left",
-                            lockPinned:
-                                true,
-                            suppressMovable:
-                                true,
-                            filter:
-                                "agTextColumnFilter",
-                            floatingFilter:
-                                true
-                        },
-                        {
-                            field:
-                                "Customer",
-                            headerName:
-                                "Cliente",
-                            width: 105,
-                            minWidth: 105,
-                            maxWidth: 105,
-                            pinned: "left",
-                            lockPinned:
-                                true,
-                            suppressMovable:
-                                true,
-                            filter:
-                                "agTextColumnFilter",
-                            floatingFilter:
-                                true
-                        }
-                    ]
-
-                const informationColumns:
-                    ColDef<PlanViewRow>[] =
-                    []
-
-                const dayColumns:
-                    ColDef<PlanViewRow>[] =
-                    Array.from(
-                        { length: 31 },
-                        (_, index) => {
-                            const day =
-                                index + 1
-
-                            const field =
-                                `d${day}`
-
-                            return {
-                                field,
-                                headerName:
-                                    `${day}`,
-                                width: 92,
-                                minWidth: 92,
-                                maxWidth: 92,
-                                sortable:
-                                    false,
-                                filter: false,
-                                suppressMovable:
-                                    true,
-                                floatingFilter:
-                                    false,
-                                resizable:
-                                    false,
-                                headerClass:
-                                    "plan-day-header",
-
-                                cellClass: (
-                                    params:
-                                        CellClassParams<PlanViewRow>
-                                ) => {
-                                    const status =
-                                        (
-                                            params
-                                                .data?.[
-                                                `${field}_status`
-                                            ] ??
-                                            "pending"
-                                        ) as DailyStatus
-
-                                    return getDailyCellClasses(
-                                        status,
-                                        day,
-                                        currentDay
-                                    )
-                                },
-
-                                cellRenderer: (
-                                    params:
-                                        ICellRendererParams<PlanViewRow>
-                                ) => {
-                                    const cellKey =
-                                        getDailyCellKey(
-                                            params.data,
-                                            field
-                                        )
-
-                                    return (
-                                        <DailyValueCell
-                                            params={
-                                                params
-                                            }
-                                            showMissing={
-                                                missingDailyCells.has(
-                                                    cellKey
-                                                )
-                                            }
-                                            onToggle={() =>
-                                                toggleDailyCell(
-                                                    cellKey
-                                                )
-                                            }
-                                        />
-                                    )
-                                }
-                            } as ColDef<PlanViewRow>
-                        }
-                    )
-
-                const resultColumns:
-                    ColDef<PlanViewRow>[] =
-                    [
-                        {
-                            field:
-                                "acumulate",
-                            headerName:
-                                "Planeado",
-                            width: 130,
-                            minWidth: 130,
-                            filter:
-                                "agNumberColumnFilter",
-                            floatingFilter:
-                                true,
-
-                            valueFormatter: (
-                                params:
-                                    ValueFormatterParams<PlanViewRow>
-                            ) => {
-                                return formatNumber(
-                                    params.value
-                                )
-                            },
-
-                            cellClass:
-                                "plan-result-cell plan-result-planned"
-                        },
-                        {
-                            field: "qty",
-                            headerName:
-                                "Producción",
-                            width: 120,
-                            minWidth: 120,
-                            filter:
-                                "false",
-                            floatingFilter:
-                                true,
-
-                            valueFormatter: (
-                                params:
-                                    ValueFormatterParams<PlanViewRow>
-                            ) => {
-                                return formatNumber(
-                                    params.value
-                                )
-                            },
-
-                            cellClass:
-                                params => {
-                                    const produced =
-                                        Number(
-                                            params
-                                                .data
-                                                ?.qty ??
-                                                0
-                                        )
-
-                                    const planned =
-                                        Number(
-                                            params
-                                                .data
-                                                ?.acumulate ??
-                                                0
-                                        )
-
-                                    return produced >=
-                                        planned &&
-                                        planned > 0
-                                        ? "plan-result-cell plan-production-complete"
-                                        : "plan-result-cell plan-production-progress"
-                                }
-                        },
-                        {
-                            colId:
-                                "compliance",
-                            headerName:
-                                "Cumplimiento",
-                            width: 125,
-                            minWidth: 125,
-                            filter:
-                                "false",
-                            floatingFilter:
-                                true,
-
-                            valueGetter:
-                                params => {
-                                    const produced =
-                                        Number(
-                                            params
-                                                .data
-                                                ?.qty ??
-                                                0
-                                        )
-
-                                    const planned =
-                                        Number(
-                                            params
-                                                .data
-                                                ?.acumulate ??
-                                                0
-                                        )
-
-                                    if (
-                                        planned <=
-                                        0
-                                    ) {
-                                        return 0
-                                    }
-
-                                    return Math.min(
-                                        Number(
-                                            (
-                                                (
-                                                    produced /
-                                                    planned
-                                                ) *
-                                                100
-                                            ).toFixed(
-                                                1
-                                            )
-                                        ),
-                                        100
-                                    )
-                                },
-
-                            valueFormatter:
-                                params => {
-                                    const percentage =
-                                        Number(
-                                            params.value ??
-                                                0
-                                        )
-
-                                    return `${percentage.toFixed(
-                                        1
-                                    )}%`
-                                },
-
-                            cellClass:
-                                params => {
-                                    const percentage =
-                                        Number(
-                                            params.value ??
-                                                0
-                                        )
-
-                                    if (
-                                        percentage >=
-                                        100
-                                    ) {
-                                        return "plan-compliance plan-compliance-complete"
-                                    }
-
-                                    if (
-                                        percentage >=
-                                        90
-                                    ) {
-                                        return "plan-compliance plan-compliance-warning"
-                                    }
-
-                                    return "plan-compliance plan-compliance-low"
-                                }
-                        }
-                    ]
-
-                return [
-                    ...fixedColumns,
-                    ...informationColumns,
-                    ...dayColumns,
-                    ...resultColumns
-                ]
-            },
-            [
-                currentDay,
-                missingDailyCells
+        >(() => {
+            const fixedColumns:
+                ColDef<PlanViewRow>[] = [
+                {
+                    field: "machine",
+                    headerName: "Línea",
+                    width: 150,
+                    minWidth: 150,
+                    maxWidth: 150,
+                    pinned: "left",
+                    lockPinned: true,
+                    suppressMovable: true,
+                    filter:
+                        "agTextColumnFilter",
+                    floatingFilter: true
+                },
+                {
+                    field: "PartNumber",
+                    headerName:
+                        "Número de parte",
+                    width: 150,
+                    minWidth: 150,
+                    maxWidth: 150,
+                    pinned: "left",
+                    lockPinned: true,
+                    suppressMovable: true,
+                    filter:
+                        "agTextColumnFilter",
+                    floatingFilter: true
+                },
+                {
+                    field: "Customer",
+                    headerName: "Cliente",
+                    width: 105,
+                    minWidth: 105,
+                    maxWidth: 105,
+                    pinned: "left",
+                    lockPinned: true,
+                    suppressMovable: true,
+                    filter:
+                        "agTextColumnFilter",
+                    floatingFilter: true
+                }
             ]
-        )
+
+            const dayColumns:
+                ColDef<PlanViewRow>[] =
+                Array.from(
+                    { length: 31 },
+                    (_, index) => {
+                        const day =
+                            index + 1
+
+                        const field =
+                            `d${day}`
+
+                        return {
+                            field,
+                            headerName:
+                                `${day}`,
+                            width: 92,
+                            minWidth: 92,
+                            maxWidth: 92,
+                            sortable: false,
+                            filter: false,
+                            suppressMovable:
+                                true,
+                            floatingFilter:
+                                false,
+                            resizable: false,
+                            headerClass:
+                                "plan-day-header",
+
+                            cellClass: (
+                                params:
+                                    CellClassParams<PlanViewRow>
+                            ) => {
+                                const status =
+                                    (
+                                        params
+                                            .data?.[
+                                            `${field}_status`
+                                        ] ??
+                                        "pending"
+                                    ) as DailyStatus
+
+                                return getDailyCellClasses(
+                                    status,
+                                    day,
+                                    currentDay
+                                )
+                            },
+
+                            cellRenderer: (
+                                params:
+                                    ICellRendererParams<PlanViewRow>
+                            ) => {
+                                const cellKey =
+                                    getDailyCellKey(
+                                        params.data,
+                                        field
+                                    )
+
+                                return (
+                                    <DailyValueCell
+                                        params={
+                                            params
+                                        }
+                                        showMissing={
+                                            missingDailyCells.has(
+                                                cellKey
+                                            )
+                                        }
+                                        onToggle={() =>
+                                            toggleDailyCell(
+                                                cellKey
+                                            )
+                                        }
+                                    />
+                                )
+                            }
+                        } as ColDef<PlanViewRow>
+                    }
+                )
+
+            const resultColumns:
+                ColDef<PlanViewRow>[] = [
+                {
+                    field: "acumulate",
+                    headerName: "Planeado",
+                    width: 130,
+                    minWidth: 130,
+                    filter:
+                        "agNumberColumnFilter",
+                    floatingFilter: true,
+
+                    valueFormatter: (
+                        params:
+                            ValueFormatterParams<PlanViewRow>
+                    ) => {
+                        return formatNumber(
+                            params.value
+                        )
+                    },
+
+                    cellClass:
+                        "plan-result-cell plan-result-planned"
+                },
+                {
+                    field: "qty",
+                    headerName:
+                        "Producción",
+                    width: 120,
+                    minWidth: 120,
+                    filter: false,
+                    floatingFilter: false,
+
+                    valueFormatter: (
+                        params:
+                            ValueFormatterParams<PlanViewRow>
+                    ) => {
+                        return formatNumber(
+                            params.value
+                        )
+                    },
+
+                    cellClass: params => {
+                        const produced =
+                            Number(
+                                params.data
+                                    ?.qty ?? 0
+                            )
+
+                        const planned =
+                            Number(
+                                params.data
+                                    ?.acumulate ??
+                                    0
+                            )
+
+                        return produced >=
+                            planned &&
+                            planned > 0
+                            ? "plan-result-cell plan-production-complete"
+                            : "plan-result-cell plan-production-progress"
+                    }
+                },
+                {
+                    colId: "adherence",
+                    headerName:
+                        "Adherencia",
+                    width: 125,
+                    minWidth: 125,
+                    filter: false,
+                    floatingFilter: false,
+
+                    valueGetter: params => {
+                        return calculateAdherence(
+                            params.data
+                                ?.qty,
+                            params.data
+                                ?.acumulate
+                        )
+                    },
+
+                    valueFormatter:
+                        params => {
+                            const percentage =
+                                Number(
+                                    params.value ??
+                                    0
+                                )
+
+                            return `${percentage.toFixed(
+                                1
+                            )}%`
+                        },
+
+                    cellClass: params => {
+                        const percentage =
+                            Number(
+                                params.value ??
+                                0
+                            )
+
+                        if (
+                            percentage >= 100
+                        ) {
+                            return "plan-compliance plan-compliance-complete"
+                        }
+
+                        if (
+                            percentage >= 90
+                        ) {
+                            return "plan-compliance plan-compliance-warning"
+                        }
+
+                        return "plan-compliance plan-compliance-low"
+                    }
+                }
+            ]
+
+            return [
+                ...fixedColumns,
+                ...dayColumns,
+                ...resultColumns
+            ]
+        }, [
+            currentDay,
+            missingDailyCells
+        ])
 
     const handleDateChange = (
         newValue: Dayjs | null
@@ -824,33 +1040,40 @@ export const PlanViewDesktop = ({
         )
     }
 
+    const handleSearchChange = (
+        event:
+            ChangeEvent<HTMLInputElement>
+    ) => {
+        setSearchText(
+            event.target.value
+        )
+    }
+
+    const handleClearSearch = () => {
+        setSearchText("")
+    }
+
     const tableTitle = useMemo(() => {
         const titleParts:
             string[] = []
 
-        if (plant) {
-            titleParts.push(plant)
-        } else {
-            titleParts.push(
+        titleParts.push(
+            plant ||
                 "Todas las plantas"
-            )
-        }
+        )
 
-        if (machine) {
-            titleParts.push(machine)
-        } else {
-            titleParts.push(
+        titleParts.push(
+            machine ||
                 "Todas las líneas"
-            )
-        }
+        )
 
         const machineCodes = [
             ...new Set(
-                plan
+                filteredPlan
                     .map(row =>
                         String(
                             row.machine ??
-                                ""
+                            ""
                         ).trim()
                     )
                     .filter(Boolean)
@@ -859,11 +1082,11 @@ export const PlanViewDesktop = ({
 
         const programs = [
             ...new Set(
-                plan
+                filteredPlan
                     .map(row =>
                         String(
                             row.Program ??
-                                ""
+                            ""
                         ).trim()
                     )
                     .filter(Boolean)
@@ -871,31 +1094,24 @@ export const PlanViewDesktop = ({
         ]
 
         if (
-            machineCodes.length >
-            0
+            machineCodes.length > 0
         ) {
             titleParts.push(
-                machineCodes.join(
-                    ", "
-                )
+                machineCodes.join(", ")
             )
         }
 
-        if (
-            programs.length > 0
-        ) {
+        if (programs.length > 0) {
             titleParts.push(
                 programs.join(", ")
             )
         }
 
-        return titleParts.join(
-            " - "
-        )
+        return titleParts.join(" - ")
     }, [
         plant,
         machine,
-        plan
+        filteredPlan
     ])
 
     const selectSx = {
@@ -932,6 +1148,51 @@ export const PlanViewDesktop = ({
         }
     }
 
+    const searchFieldSx = {
+        width: {
+            xs: "100%",
+            sm: 260
+        },
+
+        "& .MuiInputBase-root": {
+            backgroundColor: "white",
+            borderRadius: "10px"
+        },
+
+        "& .MuiInputBase-input": {
+            color: "#111827",
+            WebkitTextFillColor:
+                "#111827"
+        },
+
+        "& .MuiInputLabel-root": {
+            color: "#4b5563"
+        },
+
+        "& .MuiInputLabel-root.Mui-focused":
+            {
+                color: "#2563eb"
+            },
+
+        "& .MuiOutlinedInput-notchedOutline":
+            {
+                borderColor:
+                    "#d1d5db"
+            },
+
+        "&:hover .MuiOutlinedInput-notchedOutline":
+            {
+                borderColor:
+                    "#9ca3af"
+            },
+
+        "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline":
+            {
+                borderColor:
+                    "#2563eb"
+            }
+    }
+
     return (
         <main className="flex h-[calc(100vh-64px)] min-h-0 flex-1 flex-col overflow-hidden bg-gray-100">
             <header className="shrink-0 border-b border-gray-200 bg-white px-5 py-3 shadow-sm">
@@ -947,10 +1208,8 @@ export const PlanViewDesktop = ({
                             </h1>
 
                             <Chip
-                                label={`${
-                                    plan.length
-                                } ${
-                                    plan.length ===
+                                label={`${filteredPlan.length} ${
+                                    filteredPlan.length ===
                                     1
                                         ? "registro"
                                         : "registros"
@@ -975,7 +1234,7 @@ export const PlanViewDesktop = ({
                         </p>
                     </div>
 
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
                         <DatePicker
                             label="Mes"
                             openTo="month"
@@ -1139,6 +1398,59 @@ export const PlanViewDesktop = ({
                             </Select>
                         </FormControl>
 
+                        <TextField
+                            id="desktop-plan-search"
+                            label="Buscar"
+                            placeholder="Línea, parte, cliente..."
+                            value={searchText}
+                            onChange={
+                                handleSearchChange
+                            }
+                            size="small"
+                            autoComplete="off"
+                            slotProps={{
+                                htmlInput: {
+                                    "aria-label":
+                                        "Buscar registros del PlanView"
+                                },
+
+                                input: {
+                                    startAdornment:
+                                        (
+                                            <InputAdornment position="start">
+                                                <SearchRoundedIcon
+                                                    sx={{
+                                                        color:
+                                                            "#6b7280"
+                                                    }}
+                                                />
+                                            </InputAdornment>
+                                        ),
+
+                                    endAdornment:
+                                        searchText !==
+                                        "" ? (
+                                            <InputAdornment position="end">
+                                                <Tooltip title="Limpiar búsqueda">
+                                                    <IconButton
+                                                        type="button"
+                                                        size="small"
+                                                        aria-label="Limpiar búsqueda"
+                                                        onClick={
+                                                            handleClearSearch
+                                                        }
+                                                        edge="end"
+                                                    >
+                                                        <ClearRoundedIcon fontSize="small" />
+                                                    </IconButton>
+                                                </Tooltip>
+                                            </InputAdornment>
+                                        ) : undefined
+                                }
+                            }}
+                            sx={searchFieldSx}
+                        />
+
                         <FormControlLabel
                             control={
                                 <Checkbox
@@ -1171,8 +1483,7 @@ export const PlanViewDesktop = ({
                             title="Agrupar por turno y Shortpart"
                             sx={{
                                 marginLeft: 0,
-                                marginRight:
-                                    0,
+                                marginRight: 0,
 
                                 "& .MuiFormControlLabel-label":
                                     {
@@ -1200,34 +1511,181 @@ export const PlanViewDesktop = ({
                         </h2>
 
                         <p className="mt-0.5 text-xs text-gray-500">
-                            Los colores
-                            indican el avance
-                            de producción
-                            contra la
-                            planeación.
+                            Selecciona uno o
+                            varios estados para
+                            filtrar los
+                            registros.
                         </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center gap-2 rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                toggleStatusFilter(
+                                    "complete"
+                                )
+                            }
+                            aria-pressed={
+                                selectedStatusFilters.has(
+                                    "complete"
+                                )
+                            }
+                            title={
+                                selectedStatusFilters.has(
+                                    "complete"
+                                )
+                                    ? "Quitar filtro de registros cubiertos"
+                                    : "Mostrar registros que cumplieron el plan hasta hoy"
+                            }
+                            className={getStatusFilterButtonClasses(
+                                selectedStatusFilters.has(
+                                    "complete"
+                                ),
+                                "green"
+                            )}
+                        >
                             <CheckCircleOutlineRoundedIcon fontSize="small" />
+
                             Cubierto
-                        </div>
 
-                        <div className="flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+                            {selectedStatusFilters.has(
+                                "complete"
+                            ) && (
+                                <span
+                                    aria-hidden="true"
+                                    className="ml-0.5 text-sm leading-none"
+                                >
+                                    ×
+                                </span>
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() =>
+                                toggleStatusFilter(
+                                    "current"
+                                )
+                            }
+                            aria-pressed={
+                                selectedStatusFilters.has(
+                                    "current"
+                                )
+                            }
+                            title={
+                                selectedStatusFilters.has(
+                                    "current"
+                                )
+                                    ? "Quitar filtro de registros al día"
+                                    : "Mostrar registros al día"
+                            }
+                            className={getStatusFilterButtonClasses(
+                                selectedStatusFilters.has(
+                                    "current"
+                                ),
+                                "blue"
+                            )}
+                        >
                             <ScheduleRoundedIcon fontSize="small" />
+
                             Al día
-                        </div>
 
-                        <div className="flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
+                            {selectedStatusFilters.has(
+                                "current"
+                            ) && (
+                                <span
+                                    aria-hidden="true"
+                                    className="ml-0.5 text-sm leading-none"
+                                >
+                                    ×
+                                </span>
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() =>
+                                toggleStatusFilter(
+                                    "ahead"
+                                )
+                            }
+                            aria-pressed={
+                                selectedStatusFilters.has(
+                                    "ahead"
+                                )
+                            }
+                            title={
+                                selectedStatusFilters.has(
+                                    "ahead"
+                                )
+                                    ? "Quitar filtro de producción adelantada"
+                                    : "Mostrar producción adelantada"
+                            }
+                            className={getStatusFilterButtonClasses(
+                                selectedStatusFilters.has(
+                                    "ahead"
+                                ),
+                                "amber"
+                            )}
+                        >
                             <TrendingUpRoundedIcon fontSize="small" />
-                            Adelantada
-                        </div>
 
-                        <div className="flex items-center gap-2 rounded-full border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">
+                            Adelantada
+
+                            {selectedStatusFilters.has(
+                                "ahead"
+                            ) && (
+                                <span
+                                    aria-hidden="true"
+                                    className="ml-0.5 text-sm leading-none"
+                                >
+                                    ×
+                                </span>
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() =>
+                                toggleStatusFilter(
+                                    "delayed"
+                                )
+                            }
+                            aria-pressed={
+                                selectedStatusFilters.has(
+                                    "delayed"
+                                )
+                            }
+                            title={
+                                selectedStatusFilters.has(
+                                    "delayed"
+                                )
+                                    ? "Quitar filtro de registros atrasados"
+                                    : "Mostrar registros atrasados"
+                            }
+                            className={getStatusFilterButtonClasses(
+                                selectedStatusFilters.has(
+                                    "delayed"
+                                ),
+                                "red"
+                            )}
+                        >
                             <WarningAmberRoundedIcon fontSize="small" />
+
                             Atrasada
-                        </div>
+
+                            {selectedStatusFilters.has(
+                                "delayed"
+                            ) && (
+                                <span
+                                    aria-hidden="true"
+                                    className="ml-0.5 text-sm leading-none"
+                                >
+                                    ×
+                                </span>
+                            )}
+                        </button>
                     </div>
                 </section>
 
@@ -1240,8 +1698,9 @@ export const PlanViewDesktop = ({
 
                             <p className="text-xs text-gray-500">
                                 Puedes combinar
-                                varios filtros
-                                de columna.
+                                el buscador con
+                                los filtros de
+                                estado y columna.
                             </p>
                         </div>
 
@@ -1267,25 +1726,21 @@ export const PlanViewDesktop = ({
                     </div>
 
                     <div className="min-h-0 flex-1 overflow-hidden">
-                        {plan.length >
+                        {filteredPlan.length >
                         0 ? (
                             <ReactTable
-                                header={
-                                    true
-                                }
+                                header={true}
                                 rowspaning={
                                     false
                                 }
-                                setId={
-                                    null
-                                }
-                                setModal={
-                                    null
-                                }
+                                setId={null}
+                                setModal={null}
                                 title={
                                     tableTitle
                                 }
-                                data={plan}
+                                data={
+                                    filteredPlan
+                                }
                                 size={10}
                                 columns={
                                     columns
@@ -1319,14 +1774,46 @@ export const PlanViewDesktop = ({
                                     </h2>
 
                                     <p className="mt-1 text-sm text-gray-500">
-                                        No se
-                                        encontraron
-                                        registros
-                                        para el mes,
-                                        la planta y
-                                        la línea
-                                        seleccionados.
+                                        {searchText.trim() !==
+                                        ""
+                                            ? `No se encontraron coincidencias para "${searchText.trim()}".`
+                                            : selectedStatusFilters.size >
+                                                0
+                                              ? "No se encontraron registros que coincidan con los estados seleccionados."
+                                              : "No se encontraron registros para el mes, la planta y la línea seleccionados."}
                                     </p>
+
+                                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                                        {searchText.trim() !==
+                                            "" && (
+                                            <button
+                                                type="button"
+                                                onClick={
+                                                    handleClearSearch
+                                                }
+                                                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                                            >
+                                                Limpiar
+                                                búsqueda
+                                            </button>
+                                        )}
+
+                                        {selectedStatusFilters.size >
+                                            0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setSelectedStatusFilters(
+                                                        new Set()
+                                                    )
+                                                }
+                                                className="rounded-lg bg-gray-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+                                            >
+                                                Limpiar
+                                                estados
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         )}

@@ -89,15 +89,43 @@ type MobileDailyValueProps = {
     day: number
 }
 
-/*
- * Interpreta un valor como:
- *
- * 200/250
- *
- * y calcula:
- *
- * 250 - 200 = 50
- */
+const calculateAdherence = (
+    producedValue: unknown,
+    plannedValue: unknown
+): number => {
+    const produced =
+        Number(producedValue ?? 0)
+
+    const planned =
+        Number(plannedValue ?? 0)
+
+    if (
+        !Number.isFinite(produced) ||
+        !Number.isFinite(planned) ||
+        planned <= 0
+    ) {
+        return 0
+    }
+
+    const deviationPercentage =
+        (
+            Math.abs(
+                produced - planned
+            ) /
+            planned
+        ) * 100
+
+    return Math.max(
+        Number(
+            (
+                100 -
+                deviationPercentage
+            ).toFixed(1)
+        ),
+        0
+    )
+}
+
 const getDailyValueInformation = (
     value: unknown
 ): DailyValueInformation => {
@@ -317,17 +345,15 @@ const getDayClasses = (
     }
 }
 
-/*
- * Cada recuadro móvil crea su propia instancia
- * y conserva su propio estado showMissing.
- */
 const MobileDailyValue = ({
     value,
     status,
     day
 }: MobileDailyValueProps) => {
-    const [showMissing, setShowMissing] =
-        useState(false)
+    const [
+        showMissing,
+        setShowMissing
+    ] = useState(false)
 
     const information =
         getDailyValueInformation(
@@ -433,21 +459,11 @@ const PlanCard = ({
         row.acumulate ?? 0
     )
 
-    const percentage =
-        planned > 0
-            ? Math.min(
-                Number(
-                    (
-                        (
-                            qty /
-                            planned
-                        ) *
-                        100
-                    ).toFixed(1)
-                ),
-                100
-            )
-            : 0
+    const adherence =
+        calculateAdherence(
+            qty,
+            planned
+        )
 
     return (
         <Accordion
@@ -550,11 +566,14 @@ const PlanCard = ({
 
                         <div className="rounded-xl bg-gray-50 p-2">
                             <p className="text-[10px] uppercase tracking-wide text-gray-500">
-                                Cumplimiento
+                                Adherencia
                             </p>
 
                             <p className="mt-1 text-sm font-bold text-gray-900">
-                                {percentage}%
+                                {adherence.toFixed(
+                                    1
+                                )}
+                                %
                             </p>
                         </div>
                     </div>

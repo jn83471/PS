@@ -1,13 +1,27 @@
-import { useMemo, useState } from "react"
-import dayjs, { type Dayjs } from "dayjs"
-import type { GridColDef } from "@mui/x-data-grid"
-import { useQuery } from "@tanstack/react-query"
+import {
+    useMemo,
+    useState
+} from "react"
 
-import { GetPlanView } from "../../../api/PlanApi"
-import { GetMachines } from "../../../api/MachineApis"
+import dayjs, {
+    type Dayjs
+} from "dayjs"
 
-import { createPlanviewColumns } from "../../../Utils/PlanView/CreatePlanViewColumn"
-import { buildDailyProgress } from "../../../Utils/PlanView/buildDailyProgress"
+import {
+    useQuery
+} from "@tanstack/react-query"
+
+import {
+    GetPlanView
+} from "../../../api/PlanApi"
+
+import {
+    GetMachines
+} from "../../../api/MachineApis"
+
+import {
+    buildDailyProgress
+} from "../../../Utils/PlanView/buildDailyProgress"
 
 import type {
     MachineCatalogItem,
@@ -19,8 +33,19 @@ import {
     isTabletOnly
 } from "../../../Utils/Media"
 
-import { PlanViewDesktop } from "./PlanViewDesktop"
-import { PlanViewMobile } from "./PlanViewMobile"
+import {
+    PlanViewDesktop
+} from "./PlanViewDesktop"
+
+import {
+    PlanViewMobile
+} from "./PlanViewMobile"
+
+type ProductionRecord = {
+    line_c: string
+    ShortPart: string
+    total: number | string
+}
 
 const normalizeMachineCode = (
     value: unknown
@@ -166,7 +191,7 @@ export const PlanView = () => {
      * Ejemplo:
      *
      * C002 -> registro de máquina
-     *         -> Planta 4
+     *      -> Planta 4
      */
     const machineCatalogByCode =
         useMemo(() => {
@@ -351,23 +376,55 @@ export const PlanView = () => {
                 return []
             }
 
-            const send =
-                data.send ?? []
+            const send:
+                ProductionRecord[] =
+                Array.isArray(data.send)
+                    ? data.send
+                    : []
 
             return data.plan
                 .map(
                     (
                         row: PlanViewRow
                     ) => {
+                        const normalizedMachine =
+                            normalizeMachineCode(
+                                row.machine
+                            )
+
+                        const normalizedShortpart =
+                            String(
+                                row.Shortpart ??
+                                    ""
+                            )
+                                .trim()
+                                .toUpperCase()
+
                         const productionRecord =
                             send.find(
-                                (
-                                    production: any
-                                ) =>
-                                    production.line_c ===
-                                        row.machine &&
-                                    production.ShortPart ===
-                                        row.Shortpart
+                                production => {
+                                    const productionMachine =
+                                        normalizeMachineCode(
+                                            production
+                                                .line_c
+                                        )
+
+                                    const productionShortpart =
+                                        String(
+                                            production
+                                                .ShortPart ??
+                                                ""
+                                        )
+                                            .trim()
+                                            .toUpperCase()
+
+                                    return (
+                                        productionMachine ===
+                                            normalizedMachine &&
+                                        productionShortpart ===
+                                            normalizedShortpart
+                                    )
+                                }
                             )
 
                         const qty =
@@ -700,15 +757,6 @@ export const PlanView = () => {
             fecha
         ])
 
-    /*
-     * Se conserva porque ya existía
-     * en el archivo.
-     */
-    const columns =
-        useMemo<GridColDef[]>(() => {
-            return createPlanviewColumns()
-        }, [])
-
     if (
         isLoading ||
         isLoadingMachines
@@ -796,7 +844,6 @@ export const PlanView = () => {
             setSummarize={
                 setSummarize
             }
-            // column={columns}
         />
     )
 }
