@@ -143,11 +143,35 @@ export class PlanController {
             const smhcas = await Smhcas.findAll()
             const smh = []
             for (let i = 0; i < resultado.length; i++) {
+                console.log("1- Procesando ShortPart:", resultado[i]["col8"])
                 if (smh.find(x => x.ShortPart == resultado[i]["col8"]) == null && smhcas.find(x => x.ShortPart == resultado[i]["col8"]) == null) {
+                    console.log("Actualizando Kmh para ShortPart:", resultado[i]["col8"])
+                        console.log("Valor anterior Kmh:", smhcas.find(x => x.ShortPart == resultado[i]["col8"]).Kmh)
+                        console.log("Nuevo valor Kmh:", resultado[i]["col9"])
                     smh.push({
                         ShortPart: resultado[i]["col8"],
                         Kmh: resultado[i]["col9"]
                     })
+                }
+                else if(smhcas.find(x => x.ShortPart == resultado[i]["col8"]).toString().trim() != "" && smhcas.find(x => x.ShortPart == resultado[i]["col8"]).toString().trim().length>=4 && smhcas.find(x => x.ShortPart == resultado[i]["col8"])!=undefined && smhcas.find(x => x.ShortPart == resultado[i]["col8"])!=null){
+                    if(smhcas.find(x => x.ShortPart == resultado[i]["col8"]).Kmh.toString().trim() != resultado[i]["col9"].toString().trim()) {
+                        console.log("ShortPart encontrado en smhcas:", smhcas.find(x => x.ShortPart == resultado[i]["col8"]).toString().trim().length)
+                        console.log("Actualizando Kmh para ShortPart:", resultado[i]["col8"])
+                        console.log("Valor anterior Kmh:", smhcas.find(x => x.ShortPart == resultado[i]["col8"]).Kmh)
+                        console.log("Nuevo valor Kmh:", resultado[i]["col9"])
+                        const data = await Smhcas.update({
+                            Kmh: resultado[i]["col9"]
+                        }, {
+                            where: [
+                                {
+                                    id: smhcas.find(x => x.ShortPart == resultado[i]["col8"]).id
+                                }
+                            ]
+                        })
+                    }
+                }
+                else{
+
                 }
             }
             await Smhcas.bulkCreate(smh)
@@ -321,7 +345,7 @@ export class PlanController {
                             ]
                         })
                         //if (upd.id == 1) {
-                        console.log("modificado", data)
+                        //console.log("modificado", data)
                         //}
                     }
                     else {
