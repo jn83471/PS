@@ -95,7 +95,7 @@ console.log(User)
       return cols
     }, [TimeZone]);
 
-  const { mutate } = useMutation({
+  const { mutate,isPending } = useMutation({
     mutationFn: ThirdVerify,
     onError: (error) => {
       toast.error(error.message)
@@ -279,7 +279,7 @@ console.log(User)
 
         </section>
         {/*cambiar*/}
-        {detailsId.id != 0 && <UrsModalDetails files={files} setFiles={setFiles} save={HandleFiveVeryfyFolio} url="verificationsRes" refetch={refetch} id={detailsId.id} setId={setDetailsId} />}
+        {detailsId.id != 0 && <UrsModalDetailsv isPending={isPending} files={files} setFiles={setFiles} save={HandleFiveVeryfyFolio} url="verificationsRes" refetch={refetch} id={detailsId.id} setId={setDetailsId} />}
       </section>
 
     </>

@@ -61,6 +61,9 @@ export class UrsRequestFolioController {
                     model: UrsFolioPictures,
                     as: "UrsFolioPictures"
                 }
+            ],
+            order: [
+                ['Verify', 'ASC']
             ]
         })
         return res.json(plants)
@@ -685,30 +688,18 @@ export class UrsRequestFolioController {
                 const error = new Error('Requisición ya en tránsito')
                 return res.status(401).json({ error: error.message })
             }
-            if (req.UrsRequestsFolio.Verify != 2 && req.UrsRequestsFolio.Verify != 0) {
+            /*if (req.UrsRequestsFolio.Verify != 2 && req.UrsRequestsFolio.Verify != 0) {
                 return res.status(500).json({ error: "Esta solicicitud no puede ser cancelada" })
-            }
-            const cancelar = await UrsRequestsFolio.update({
-                CancelDay: new Date(),
-                Process: 99
-            }, {
-                where: {
-                    id: req.UrsRequestsFolio.id
-                }
-            })
-
-
-            if (req.UrsRequestsFolio.Verify == 2) {
-
-                const Emails = await EmailsToSend.findOne({
-                    where: [
-                        {
-                            Key: "UrsProd"
-                        }
-                    ]
+            }*/
+            if (req.UrsRequestsFolio.Verify > 2) {
+                const cancelar = await UrsRequestsFolio.update({
+                    CancelDay: new Date(),
+                    Process: 99
+                }, {
+                    where: {
+                        id: req.UrsRequestsFolio.id
+                    }
                 })
-                const title = "Se ha cancelado la solicitud por SMTS"
-
 
                 const UrsRequestData = await UrsRequests.findAll({
                     where: {
@@ -741,7 +732,14 @@ export class UrsRequestFolioController {
                         }
                     }
                 });
-
+                const title = "Se ha cancelado la solicitud por SMTS"
+                const Emails = await EmailsToSend.findOne({
+                    where: [
+                        {
+                            Key: "UrsProd"
+                        }
+                    ]
+                })
                 const dt = {
                     data: UrsRequestData,
                     folio: req.UrsRequestsFolio,
@@ -750,6 +748,74 @@ export class UrsRequestFolioController {
                 }
 
                 await UrsSendNewRequestVerificationCancel(dt)
+
+
+
+            }
+            else {
+                const cancelar = await UrsRequestsFolio.update({
+                    CancelDay: new Date(),
+                    Process: 99
+                }, {
+                    where: {
+                        id: req.UrsRequestsFolio.id
+                    }
+                })
+
+
+                if (req.UrsRequestsFolio.Verify == 2) {
+
+                    const Emails = await EmailsToSend.findOne({
+                        where: [
+                            {
+                                Key: "UrsProd"
+                            }
+                        ]
+                    })
+                    const title = "Se ha cancelado la solicitud por SMTS"
+
+
+                    const UrsRequestData = await UrsRequests.findAll({
+                        where: {
+                            UrsRequestsFolioId: req.UrsRequestsFolio.id,
+                            Process: {
+                                [Op.not]: 99
+                            }
+                        },
+                        include: [
+                            {
+                                model: Codes,
+                                as: "Codes"
+                            },
+                            {
+                                model: UrsPriority,
+                                as: "UrsPriority"
+                            }
+                        ]
+                    })
+                    const folios = await UrsRequests.findAll({
+                        attributes: ['id'],
+                        where: {
+                            id: req.UrsRequestsFolio.id
+                        }
+                    });
+                    await UrsRequestScannHistory.destroy({
+                        where: {
+                            UrsRequestsId: {
+                                [Op.in]: folios.map(x => x.id)
+                            }
+                        }
+                    });
+
+                    const dt = {
+                        data: UrsRequestData,
+                        folio: req.UrsRequestsFolio,
+                        title,
+                        to: Emails.Emails
+                    }
+
+                    await UrsSendNewRequestVerificationCancel(dt)
+                }
             }
 
             return res.json("Se ha cancelado la requisición")

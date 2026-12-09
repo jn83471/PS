@@ -100,7 +100,7 @@ export const UrsVerificatePictures = () => {
     }, [TimeZone, detailsId.id]);
 
 
-  const { mutate } = useMutation({
+  const { mutate,isPending } = useMutation({
     mutationFn: ThirdVerify,
     onError: (error) => {
       toast.error(error.message)
@@ -162,7 +162,7 @@ export const UrsVerificatePictures = () => {
 
         </section>
         {/*cambiar*/}
-        {detailsId.id != 0 && <UrsModalDetails save={HandleFourVeryfyFolio} url="verificationsEmb" refetch={refetch} id={detailsId.id} setId={setDetailsId}  files={files} setFiles={setFiles}/>}
+        {detailsId.id != 0 && <UrsModalDetails isPending={isPending} save={HandleFourVeryfyFolio} url="verificationsEmb" refetch={refetch} id={detailsId.id} setId={setDetailsId}  files={files} setFiles={setFiles}/>}
       </section>
 
     </>

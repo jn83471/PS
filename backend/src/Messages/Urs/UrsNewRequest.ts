@@ -53,7 +53,6 @@ export const UrsSendNewRequest = ({ data, folio, title, to }) => {
                             color:#0f2d69;
                             margin-top:10px;
                         ">
-                            Solicitud de Orden Nueva
                             Se ha generado una nueva solicitud de envío urgente en el sistema URS. Revisar fecha y cantidades solicitadas.
                         </div>
 
@@ -293,21 +292,7 @@ URGENTE
         <tr>
         <td style="padding:0 30px 30px;">
 
-            <table width="100%">
-                <tr>
-                <td style="
-background: #eef6ff;
-border: 1px solid #cbd5e1;
-border - radius: 12px;
-padding: 25px;
-">
-    <strong> Acción requerida </strong>
-        <br> <br>
 
-        Esta solicitud fue creada debido a un incremento
-            </td>
-            </tr>
-            </table>
             </td>
             </tr>
             </table>
@@ -671,21 +656,7 @@ line-height:18px;
     <tr>
         <td style="padding:0 30px 30px;">
 
-            <table width="100%">
-                <tr>
-                    <td style="
-                        background:#eef6ff;
-                        border:1px solid #cbd5e1;
-                        border-radius:12px;
-                        padding:25px;
-                    ">
-                        <strong>Acción requerida</strong>
-                        <br><br>
 
-                        Esta solicitud fue creada debido a un incremento
-                    </td>
-                </tr>
-            </table>
         </td>
     </tr>
 </table>
@@ -992,21 +963,7 @@ font-weight:bold;
     <tr>
         <td style="padding:0 30px 30px;">
 
-            <table width="100%">
-                <tr>
-                    <td style="
-                        background:#eef6ff;
-                        border:1px solid #cbd5e1;
-                        border-radius:12px;
-                        padding:25px;
-                    ">
-                        <strong>Acción requerida</strong>
-                        <br><br>
 
-                        Esta solicitud fue creada debido a un incremento
-                    </td>
-                </tr>
-            </table>
         </td>
     </tr>
 </table>
@@ -1312,21 +1269,7 @@ font-weight:bold;
     <tr>
         <td style="padding:0 30px 30px;">
 
-            <table width="100%">
-                <tr>
-                    <td style="
-                        background:#eef6ff;
-                        border:1px solid #cbd5e1;
-                        border-radius:12px;
-                        padding:25px;
-                    ">
-                        <strong>Acción requerida</strong>
-                        <br><br>
 
-                        Esta solicitud fue creada debido a un incremento
-                    </td>
-                </tr>
-            </table>
         </td>
     </tr>
 </table>
@@ -1632,21 +1575,7 @@ font-weight:bold;
     <tr>
         <td style="padding:0 30px 30px;">
 
-            <table width="100%">
-                <tr>
-                    <td style="
-                        background:#eef6ff;
-                        border:1px solid #cbd5e1;
-                        border-radius:12px;
-                        padding:25px;
-                    ">
-                        <strong>Acción requerida</strong>
-                        <br><br>
-
-                        Esta solicitud fue creada debido a un incremento
-                    </td>
-                </tr>
-            </table>
+            
         </td>
     </tr>
 </table>
@@ -1953,21 +1882,7 @@ font-weight:bold;
     <tr>
         <td style="padding:0 30px 30px;">
 
-            <table width="100%">
-                <tr>
-                    <td style="
-                        background:#eef6ff;
-                        border:1px solid #cbd5e1;
-                        border-radius:12px;
-                        padding:25px;
-                    ">
-                        <strong>Acción requerida</strong>
-                        <br><br>
 
-                        Esta solicitud fue creada debido a un incremento
-                    </td>
-                </tr>
-            </table>
         </td>
     </tr>
 </table>
@@ -2274,21 +2189,7 @@ font-weight:bold;
     <tr>
         <td style="padding:0 30px 30px;">
 
-            <table width="100%">
-                <tr>
-                    <td style="
-                        background:#eef6ff;
-                        border:1px solid #cbd5e1;
-                        border-radius:12px;
-                        padding:25px;
-                    ">
-                        <strong>Acción requerida</strong>
-                        <br><br>
 
-                        Esta solicitud fue creada debido a un incremento
-                    </td>
-                </tr>
-            </table>
         </td>
     </tr>
 </table>
@@ -2595,21 +2496,7 @@ font-weight:bold;
     <tr>
         <td style="padding:0 30px 30px;">
 
-            <table width="100%">
-                <tr>
-                    <td style="
-                        background:#eef6ff;
-                        border:1px solid #cbd5e1;
-                        border-radius:12px;
-                        padding:25px;
-                    ">
-                        <strong>Acción requerida</strong>
-                        <br><br>
 
-                        Esta solicitud fue creada debido a un incremento
-                    </td>
-                </tr>
-            </table>
         </td>
     </tr>
 </table>
@@ -2915,21 +2802,7 @@ font-weight:bold;
     <tr>
         <td style="padding:0 30px 30px;">
 
-            <table width="100%">
-                <tr>
-                    <td style="
-                        background:#eef6ff;
-                        border:1px solid #cbd5e1;
-                        border-radius:12px;
-                        padding:25px;
-                    ">
-                        <strong>Acción requerida</strong>
-                        <br><br>
 
-                        Esta solicitud fue creada debido a un incremento
-                    </td>
-                </tr>
-            </table>
         </td>
     </tr>
 </table>

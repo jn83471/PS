@@ -41,7 +41,7 @@ export const UrsDetailsFolio = ({ detailsId, setDetailsId, TimeZone, data, setSe
 
                     </div>
                     <div>
-                        {(detailsId?.Process != 99 && detailsId.Verify <= 2) &&
+                        {(detailsId?.Process != 99 && detailsId.Verify <= 5) &&
                             <Link to={`/urs/request/${detailsId.id}`}>
                                 <FontAwesomeIcon className="text-2xl text-purple-500 cursor-pointer" icon={faArrowUpRightFromSquare} />
                             </Link>
