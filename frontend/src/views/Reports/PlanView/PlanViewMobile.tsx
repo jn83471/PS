@@ -1,1104 +1,739 @@
 import {
-    useMemo,
-    useState,
-    type Dispatch,
-    type MouseEvent,
-    type SetStateAction
-} from "react"
+  useMemo,
+  useState,
+  type Dispatch,
+  type MouseEvent,
+  type SetStateAction,
+} from "react";
 
-import dayjs, {
-    type Dayjs
-} from "dayjs"
+import dayjs, { type Dayjs } from "dayjs";
 
 import {
-    Accordion,
-    AccordionDetails,
-    AccordionSummary,
-    Checkbox,
-    Chip,
-    FormControl,
-    FormControlLabel,
-    InputLabel,
-    MenuItem,
-    Select
-} from "@mui/material"
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Checkbox,
+  Chip,
+  FormControl,
+  FormControlLabel,
+  InputLabel,
+  MenuItem,
+  Select,
+} from "@mui/material";
 
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore"
-import CalendarMonthIcon from "@mui/icons-material/CalendarMonth"
-import FactoryOutlinedIcon from "@mui/icons-material/FactoryOutlined"
-import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined"
-import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded"
-import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded"
-import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded"
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import FactoryOutlinedIcon from "@mui/icons-material/FactoryOutlined";
+import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
+import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
+import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
 
-import {
-    DatePicker
-} from "@mui/x-date-pickers/DatePicker"
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 
 import type {
-    DailyStatus,
-    PlanViewRow
-} from "../../../Utils/PlanView/PlanViewTypes"
+  DailyStatus,
+  PlanViewRow,
+} from "../../../Utils/PlanView/PlanViewTypes";
 
 type PlanViewMobileProps = {
-    fecha: Dayjs | null
+  fecha: Dayjs | null;
 
-    setFecha: Dispatch<
-        SetStateAction<Dayjs | null>
-    >
+  setFecha: Dispatch<SetStateAction<Dayjs | null>>;
 
-    plant: string
+  plant: string;
 
-    setPlant: (
-        plant: string
-    ) => void
+  setPlant: (plant: string) => void;
 
-    plants: string[]
+  plants: string[];
 
-    machine: string
+  machine: string;
 
-    setMachine: Dispatch<
-        SetStateAction<string>
-    >
+  setMachine: Dispatch<SetStateAction<string>>;
 
-    machines: string[]
+  machines: string[];
 
-    plan: PlanViewRow[]
+  plan: PlanViewRow[];
 
-    summarize: boolean
+  summarize: boolean;
 
-    setSummarize: Dispatch<
-        SetStateAction<boolean>
-    >
-}
+  setSummarize: Dispatch<SetStateAction<boolean>>;
+};
 
 type CurrentProgress = {
-    day: number | null
-    value: string
-    status: DailyStatus
-}
+  day: number | null;
+  value: string;
+  status: DailyStatus;
+};
 
 type DailyValueInformation = {
-    originalValue: string
-    missingValue: number | null
-}
+  originalValue: string;
+  missingValue: number | null;
+};
 
 type MobileDailyValueProps = {
-    value: unknown
-    status: DailyStatus
-    day: number
-}
+  value: unknown;
+  status: DailyStatus;
+  day: number;
+};
 
 const calculateAdherence = (
-    producedValue: unknown,
-    plannedValue: unknown
+  producedValue: unknown,
+  plannedValue: unknown,
 ): number => {
-    const produced =
-        Number(producedValue ?? 0)
+  const produced = Number(producedValue ?? 0);
 
-    const planned =
-        Number(plannedValue ?? 0)
+  const planned = Number(plannedValue ?? 0);
 
-    if (
-        !Number.isFinite(produced) ||
-        !Number.isFinite(planned) ||
-        planned <= 0
-    ) {
-        return 0
-    }
+  if (!Number.isFinite(produced) || !Number.isFinite(planned) || planned <= 0) {
+    return 0;
+  }
 
-    const deviationPercentage =
-        (
-            Math.abs(
-                produced - planned
-            ) /
-            planned
-        ) * 100
+  const deviationPercentage = (Math.abs(produced - planned) / planned) * 100;
 
-    return Math.max(
-        Number(
-            (
-                100 -
-                deviationPercentage
-            ).toFixed(1)
-        ),
-        0
-    )
-}
+  return Math.max(Number((100 - deviationPercentage).toFixed(1)), 0);
+};
 
-const getDailyValueInformation = (
-    value: unknown
-): DailyValueInformation => {
-    const originalValue =
-        String(value ?? "0").trim()
+const getDailyValueInformation = (value: unknown): DailyValueInformation => {
+  const originalValue = String(value ?? "0").trim();
 
-    const match =
-        originalValue.match(
-            /^(-?[\d.,]+)\s*\/\s*(-?[\d.,]+)$/
-        )
+  const match = originalValue.match(/^(-?[\d.,]+)\s*\/\s*(-?[\d.,]+)$/);
 
-    if (!match) {
-        return {
-            originalValue,
-            missingValue: null
-        }
-    }
-
-    const produced = Number(
-        match[1].replace(/,/g, "")
-    )
-
-    const target = Number(
-        match[2].replace(/,/g, "")
-    )
-
-    if (
-        !Number.isFinite(produced) ||
-        !Number.isFinite(target)
-    ) {
-        return {
-            originalValue,
-            missingValue: null
-        }
-    }
-
+  if (!match) {
     return {
-        originalValue,
-        missingValue: Math.max(
-            target - produced,
-            0
-        )
-    }
-}
+      originalValue,
+      missingValue: null,
+    };
+  }
 
-const getCurrentProgress = (
-    row: PlanViewRow
-): CurrentProgress => {
-    for (
-        let day = 1;
-        day <= 31;
-        day++
-    ) {
-        const key = `d${day}`
+  const produced = Number(match[1].replace(/,/g, ""));
 
-        const status =
-            row[
-                `${key}_status`
-            ] as DailyStatus
+  const target = Number(match[2].replace(/,/g, ""));
 
-        if (
-            status === "delayed"
-        ) {
-            return {
-                day,
-                value: String(
-                    row[key] ?? "0"
-                ),
-                status
-            }
-        }
-    }
-
-    for (
-        let day = 1;
-        day <= 31;
-        day++
-    ) {
-        const key = `d${day}`
-
-        const status =
-            row[
-                `${key}_status`
-            ] as DailyStatus
-
-        if (
-            status === "progress"
-        ) {
-            return {
-                day,
-                value: String(
-                    row[key] ?? "0"
-                ),
-                status
-            }
-        }
-    }
-
-    for (
-        let day = 31;
-        day >= 1;
-        day--
-    ) {
-        const key = `d${day}`
-
-        const status =
-            row[
-                `${key}_status`
-            ] as DailyStatus
-
-        if (
-            status === "complete"
-        ) {
-            return {
-                day,
-                value: String(
-                    row[key] ?? "0"
-                ),
-                status
-            }
-        }
-    }
-
+  if (!Number.isFinite(produced) || !Number.isFinite(target)) {
     return {
-        day: null,
-        value: "Sin avance",
-        status: "pending"
+      originalValue,
+      missingValue: null,
+    };
+  }
+
+  return {
+    originalValue,
+    missingValue: Math.max(target - produced, 0),
+  };
+};
+
+const getCurrentProgress = (row: PlanViewRow): CurrentProgress => {
+  for (let day = 1; day <= 31; day++) {
+    const key = `d${day}`;
+
+    const status = row[`${key}_status`] as DailyStatus;
+
+    if (status === "delayed") {
+      return {
+        day,
+        value: String(row[key] ?? "0"),
+        status,
+      };
     }
-}
+  }
 
-const getStatusInformation = (
-    status: DailyStatus
-) => {
-    switch (status) {
-        case "complete":
-            return {
-                label: "Cumplido",
-                className:
-                    "border-green-200 bg-green-50 text-green-700",
-                icon: (
-                    <CheckCircleOutlineRoundedIcon
-                        fontSize="small"
-                    />
-                )
-            }
+  for (let day = 1; day <= 31; day++) {
+    const key = `d${day}`;
 
-        case "delayed":
-            return {
-                label: "Atrasado",
-                className:
-                    "border-amber-300 bg-amber-100 text-amber-900",
-                icon: (
-                    <WarningAmberRoundedIcon
-                        fontSize="small"
-                    />
-                )
-            }
+    const status = row[`${key}_status`] as DailyStatus;
 
-        case "progress":
-            return {
-                label: "En proceso",
-                className:
-                    "border-blue-300 bg-blue-50 text-blue-700",
-                icon: (
-                    <ScheduleRoundedIcon
-                        fontSize="small"
-                    />
-                )
-            }
-
-        default:
-            return {
-                label: "Pendiente",
-                className:
-                    "border-gray-200 bg-gray-50 text-gray-600",
-                icon: (
-                    <ScheduleRoundedIcon
-                        fontSize="small"
-                    />
-                )
-            }
+    if (status === "progress") {
+      return {
+        day,
+        value: String(row[key] ?? "0"),
+        status,
+      };
     }
-}
+  }
 
-const getDayClasses = (
-    status: DailyStatus
-): string => {
-    switch (status) {
-        case "complete":
-            return [
-                "border-green-600",
-                "bg-green-600",
-                "text-white"
-            ].join(" ")
+  for (let day = 31; day >= 1; day--) {
+    const key = `d${day}`;
 
-        case "delayed":
-            return [
-                "border-amber-400",
-                "bg-amber-100",
-                "text-amber-950"
-            ].join(" ")
+    const status = row[`${key}_status`] as DailyStatus;
 
-        case "progress":
-            return [
-                "border-2",
-                "border-blue-500",
-                "bg-blue-50",
-                "text-blue-900"
-            ].join(" ")
-
-        default:
-            return [
-                "border-gray-200",
-                "bg-white",
-                "text-gray-700"
-            ].join(" ")
+    if (status === "complete") {
+      return {
+        day,
+        value: String(row[key] ?? "0"),
+        status,
+      };
     }
-}
+  }
 
-const MobileDailyValue = ({
-    value,
-    status,
-    day
-}: MobileDailyValueProps) => {
-    const [
-        showMissing,
-        setShowMissing
-    ] = useState(false)
+  return {
+    day: null,
+    value: "Sin avance",
+    status: "pending",
+  };
+};
 
-    const information =
-        getDailyValueInformation(
-            value
-        )
+const getStatusInformation = (status: DailyStatus) => {
+  switch (status) {
+    case "complete":
+      return {
+        label: "Cumplido",
+        className: "border-green-200 bg-green-50 text-green-700",
+        icon: <CheckCircleOutlineRoundedIcon fontSize="small" />,
+      };
 
-    const canToggle =
-        information.missingValue !==
-        null
+    case "delayed":
+      return {
+        label: "Atrasado",
+        className: "border-amber-300 bg-amber-100 text-amber-900",
+        icon: <WarningAmberRoundedIcon fontSize="small" />,
+      };
 
-    const displayedValue =
-        showMissing &&
-        information.missingValue !==
-            null
-            ? information.missingValue.toLocaleString()
-            : information.originalValue
+    case "progress":
+      return {
+        label: "En proceso",
+        className: "border-blue-300 bg-blue-50 text-blue-700",
+        icon: <ScheduleRoundedIcon fontSize="small" />,
+      };
 
-    const handleClick = (
-        event:
-            MouseEvent<HTMLButtonElement>
-    ) => {
-        event.stopPropagation()
+    default:
+      return {
+        label: "Pendiente",
+        className: "border-gray-200 bg-gray-50 text-gray-600",
+        icon: <ScheduleRoundedIcon fontSize="small" />,
+      };
+  }
+};
 
-        if (!canToggle) {
-            return
-        }
+const getDayClasses = (status: DailyStatus): string => {
+  switch (status) {
+    case "complete":
+      return ["border-green-600", "bg-green-600", "text-white"].join(" ");
 
-        setShowMissing(
-            currentValue =>
-                !currentValue
-        )
+    case "delayed":
+      return ["border-amber-400", "bg-amber-100", "text-amber-950"].join(" ");
+
+    case "progress":
+      return [
+        "border-2",
+        "border-blue-500",
+        "bg-blue-50",
+        "text-blue-900",
+      ].join(" ");
+
+    default:
+      return ["border-gray-200", "bg-white", "text-gray-700"].join(" ");
+  }
+};
+
+const MobileDailyValue = ({ value, status, day }: MobileDailyValueProps) => {
+  const [showMissing, setShowMissing] = useState(false);
+
+  const information = getDailyValueInformation(value);
+
+  const canToggle = information.missingValue !== null;
+
+  const displayedValue =
+    showMissing && information.missingValue !== null
+      ? information.missingValue.toLocaleString()
+      : information.originalValue;
+
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+
+    if (!canToggle) {
+      return;
     }
 
-    return (
-        <button
-            type="button"
-            onClick={handleClick}
-            disabled={!canToggle}
-            title={
-                canToggle
-                    ? showMissing
-                        ? `Mostrar avance: ${information.originalValue}`
-                        : `Mostrar faltante: ${information.missingValue}`
-                    : undefined
-            }
-            aria-label={
-                canToggle
-                    ? showMissing
-                        ? `Día ${day}. Faltan ${information.missingValue} piezas. Pulsa para mostrar el avance.`
-                        : `Día ${day}. Avance ${information.originalValue}. Pulsa para mostrar las piezas faltantes.`
-                    : `Día ${day}. ${displayedValue}`
-            }
-            className={[
-                "flex",
-                "min-h-[50px]",
-                "w-full",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "rounded-lg",
-                "border",
-                "px-1",
-                "py-1.5",
-                "text-center",
-                "transition",
-                canToggle
-                    ? "cursor-pointer active:scale-95"
-                    : "cursor-default",
-                getDayClasses(
-                    status
-                )
-            ].join(" ")}
-        >
-            <p className="text-[9px] font-bold uppercase leading-none opacity-70">
-                D{day}
-            </p>
+    setShowMissing((currentValue) => !currentValue);
+  };
 
-            <p className="mt-1 whitespace-nowrap text-[10px] font-bold leading-tight">
-                {displayedValue}
-            </p>
-        </button>
-    )
-}
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      disabled={!canToggle}
+      title={
+        canToggle
+          ? showMissing
+            ? `Mostrar avance: ${information.originalValue}`
+            : `Mostrar faltante: ${information.missingValue}`
+          : undefined
+      }
+      aria-label={
+        canToggle
+          ? showMissing
+            ? `Día ${day}. Faltan ${information.missingValue} piezas. Pulsa para mostrar el avance.`
+            : `Día ${day}. Avance ${information.originalValue}. Pulsa para mostrar las piezas faltantes.`
+          : `Día ${day}. ${displayedValue}`
+      }
+      className={[
+        "flex",
+        "min-h-[50px]",
+        "w-full",
+        "flex-col",
+        "items-center",
+        "justify-center",
+        "rounded-lg",
+        "border",
+        "px-1",
+        "py-1.5",
+        "text-center",
+        "transition",
+        canToggle ? "cursor-pointer active:scale-95" : "cursor-default",
+        getDayClasses(status),
+      ].join(" ")}
+    >
+      <p className="text-[9px] font-bold uppercase leading-none opacity-70">
+        D{day}
+      </p>
 
-const PlanCard = ({
-    row
-}: {
-    row: PlanViewRow
-}) => {
-    const progress =
-        getCurrentProgress(row)
+      <p className="mt-1 whitespace-nowrap text-[10px] font-bold leading-tight">
+        {displayedValue}
+      </p>
+    </button>
+  );
+};
 
-    const statusInformation =
-        getStatusInformation(
-            progress.status
-        )
+const PlanCard = ({ row }: { row: PlanViewRow }) => {
+  const progress = getCurrentProgress(row);
 
-    const qty = Number(
-        row.qty ?? 0
-    )
+  const statusInformation = getStatusInformation(progress.status);
 
-    const planned = Number(
-        row.acumulate ?? 0
-    )
+  const qty = Number(row.qty ?? 0);
 
-    const adherence =
-        calculateAdherence(
-            qty,
-            planned
-        )
+  const planned = Number(row.acumulate ?? 0);
 
-    return (
-        <Accordion
-            disableGutters
-            elevation={0}
-            className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
-            sx={{
-                "&::before": {
-                    display: "none"
-                },
+  const adherence = calculateAdherence(qty, planned);
 
-                "&.Mui-expanded": {
-                    margin: 0
-                }
-            }}
-        >
-            <AccordionSummary
-                expandIcon={
-                    <ExpandMoreIcon className="text-gray-500" />
-                }
-                sx={{
-                    padding:
-                        "14px 16px",
+  return (
+    <Accordion
+      disableGutters
+      elevation={0}
+      className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
+      sx={{
+        "&::before": {
+          display: "none",
+        },
 
-                    "& .MuiAccordionSummary-content":
-                        {
-                            margin: 0
-                        },
+        "&.Mui-expanded": {
+          margin: 0,
+        },
+      }}
+    >
+      <AccordionSummary
+        expandIcon={<ExpandMoreIcon className="text-gray-500" />}
+        sx={{
+          padding: "14px 16px",
 
-                    "& .MuiAccordionSummary-content.Mui-expanded":
-                        {
-                            margin: 0
-                        }
-                }}
+          "& .MuiAccordionSummary-content": {
+            margin: 0,
+          },
+
+          "& .MuiAccordionSummary-content.Mui-expanded": {
+            margin: 0,
+          },
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <FactoryOutlinedIcon
+                  className="text-gray-500"
+                  fontSize="small"
+                />
+
+                <h2 className="truncate text-base font-bold text-gray-900">
+                  {row.machine || "Sin línea"}
+                </h2>
+              </div>
+
+              <p className="mt-1 truncate text-sm font-semibold text-gray-700">
+                {row.Shortpart || "Sin shortpart"}
+              </p>
+
+              <p className="truncate text-xs text-gray-500">
+                {row.PartNumber || "Sin número de parte"}
+              </p>
+            </div>
+
+            <div
+              className={[
+                "mr-2 flex shrink-0 items-center gap-1",
+                "rounded-full border px-2 py-1",
+                "text-[11px] font-bold",
+                statusInformation.className,
+              ].join(" ")}
             >
-                <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                                <FactoryOutlinedIcon
-                                    className="text-gray-500"
-                                    fontSize="small"
-                                />
+              {statusInformation.icon}
 
-                                <h2 className="truncate text-base font-bold text-gray-900">
-                                    {row.machine ||
-                                        "Sin línea"}
-                                </h2>
-                            </div>
+              {statusInformation.label}
+            </div>
+          </div>
 
-                            <p className="mt-1 truncate text-sm font-semibold text-gray-700">
-                                {row.Shortpart ||
-                                    "Sin shortpart"}
-                            </p>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-gray-50 p-2">
+              <p className="text-[10px] uppercase tracking-wide text-gray-500">
+                Producción
+              </p>
 
-                            <p className="truncate text-xs text-gray-500">
-                                {row.PartNumber ||
-                                    "Sin número de parte"}
-                            </p>
-                        </div>
+              <p className="mt-1 text-sm font-bold text-gray-900">
+                {qty.toLocaleString()}
+              </p>
+            </div>
 
-                        <div
-                            className={[
-                                "mr-2 flex shrink-0 items-center gap-1",
-                                "rounded-full border px-2 py-1",
-                                "text-[11px] font-bold",
-                                statusInformation.className
-                            ].join(" ")}
-                        >
-                            {
-                                statusInformation.icon
-                            }
+            <div className="rounded-xl bg-gray-50 p-2">
+              <p className="text-[10px] uppercase tracking-wide text-gray-500">
+                Plan al día
+              </p>
 
-                            {
-                                statusInformation.label
-                            }
-                        </div>
-                    </div>
+              <p className="mt-1 text-sm font-bold text-gray-900">
+                {planned.toLocaleString()}
+              </p>
+            </div>
 
-                    <div className="mt-4 grid grid-cols-3 gap-2">
-                        <div className="rounded-xl bg-gray-50 p-2">
-                            <p className="text-[10px] uppercase tracking-wide text-gray-500">
-                                Producción
-                            </p>
+            <div className="rounded-xl bg-gray-50 p-2">
+              <p className="text-[10px] uppercase tracking-wide text-gray-500">
+                Adherencia
+              </p>
 
-                            <p className="mt-1 text-sm font-bold text-gray-900">
-                                {qty.toLocaleString()}
-                            </p>
-                        </div>
+              <p className="mt-1 text-sm font-bold text-gray-900">
+                {adherence.toFixed(1)}%
+              </p>
+            </div>
+          </div>
 
-                        <div className="rounded-xl bg-gray-50 p-2">
-                            <p className="text-[10px] uppercase tracking-wide text-gray-500">
-                                Plan al día
-                            </p>
+          {progress.day !== null && (
+            <div className="mt-3 flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+                  Día de producción
+                </p>
 
-                            <p className="mt-1 text-sm font-bold text-gray-900">
-                                {planned.toLocaleString()}
-                            </p>
-                        </div>
+                <p className="text-sm font-bold text-gray-900">
+                  Día {progress.day}
+                </p>
+              </div>
 
-                        <div className="rounded-xl bg-gray-50 p-2">
-                            <p className="text-[10px] uppercase tracking-wide text-gray-500">
-                                Adherencia
-                            </p>
+              <p className="text-sm font-bold text-gray-900">
+                {progress.value}
+              </p>
+            </div>
+          )}
+        </div>
+      </AccordionSummary>
 
-                            <p className="mt-1 text-sm font-bold text-gray-900">
-                                {adherence.toFixed(
-                                    1
-                                )}
-                                %
-                            </p>
-                        </div>
-                    </div>
+      <AccordionDetails
+        sx={{
+          padding: "0 16px 16px",
+        }}
+      >
+        <div className="border-t border-gray-200 pt-4">
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <div className="rounded-xl bg-gray-50 p-3">
+              <p className="text-xs text-gray-500">Cliente</p>
 
-                    {progress.day !==
-                        null && (
-                        <div className="mt-3 flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
-                            <div>
-                                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
-                                    Día de
-                                    producción
-                                </p>
+              <p className="mt-1 font-semibold text-gray-900">
+                {row.Customer || "N/D"}
+              </p>
+            </div>
 
-                                <p className="text-sm font-bold text-gray-900">
-                                    Día{" "}
-                                    {
-                                        progress.day
-                                    }
-                                </p>
-                            </div>
+            <div className="rounded-xl bg-gray-50 p-3">
+              <p className="text-xs text-gray-500">Programa</p>
 
-                            <p className="text-sm font-bold text-gray-900">
-                                {
-                                    progress.value
-                                }
-                            </p>
-                        </div>
-                    )}
-                </div>
-            </AccordionSummary>
+              <p className="mt-1 font-semibold text-gray-900">
+                {row.Program || "N/D"}
+              </p>
+            </div>
 
-            <AccordionDetails
-                sx={{
-                    padding:
-                        "0 16px 16px"
-                }}
-            >
-                <div className="border-t border-gray-200 pt-4">
-                    <div className="grid grid-cols-2 gap-2 text-sm">
-                        <div className="rounded-xl bg-gray-50 p-3">
-                            <p className="text-xs text-gray-500">
-                                Cliente
-                            </p>
+            <div className="rounded-xl bg-gray-50 p-3">
+              <p className="text-xs text-gray-500">Descripción</p>
 
-                            <p className="mt-1 font-semibold text-gray-900">
-                                {row.Customer ||
-                                    "N/D"}
-                            </p>
-                        </div>
+              <p className="mt-1 break-words font-semibold text-gray-900">
+                {row.Line || "N/D"}
+              </p>
+            </div>
 
-                        <div className="rounded-xl bg-gray-50 p-3">
-                            <p className="text-xs text-gray-500">
-                                Programa
-                            </p>
+            <div className="rounded-xl bg-gray-50 p-3">
+              <p className="text-xs text-gray-500">Nivel de diseño</p>
 
-                            <p className="mt-1 font-semibold text-gray-900">
-                                {row.Program ||
-                                    "N/D"}
-                            </p>
-                        </div>
+              <p className="mt-1 font-semibold text-gray-900">
+                {row.LevenDesign || "N/D"}
+              </p>
+            </div>
+          </div>
 
-                        <div className="rounded-xl bg-gray-50 p-3">
-                            <p className="text-xs text-gray-500">
-                                Descripción
-                            </p>
+          <div className="mt-5 flex items-center gap-2">
+            <CalendarMonthIcon className="text-gray-500" fontSize="small" />
 
-                            <p className="mt-1 break-words font-semibold text-gray-900">
-                                {row.Line ||
-                                    "N/D"}
-                            </p>
-                        </div>
+            <h3 className="text-sm font-bold text-gray-900">Plan diario</h3>
+          </div>
 
-                        <div className="rounded-xl bg-gray-50 p-3">
-                            <p className="text-xs text-gray-500">
-                                Nivel de
-                                diseño
-                            </p>
+          <div className="mt-3 grid grid-cols-4 gap-1.5">
+            {Array.from(
+              {
+                length: 31,
+              },
+              (_, index) => {
+                const day = index + 1;
 
-                            <p className="mt-1 font-semibold text-gray-900">
-                                {row.LevenDesign ||
-                                    "N/D"}
-                            </p>
-                        </div>
-                    </div>
+                const key = `d${day}`;
 
-                    <div className="mt-5 flex items-center gap-2">
-                        <CalendarMonthIcon
-                            className="text-gray-500"
-                            fontSize="small"
-                        />
+                const status = (row[`${key}_status`] ??
+                  "pending") as DailyStatus;
 
-                        <h3 className="text-sm font-bold text-gray-900">
-                            Plan diario
-                        </h3>
-                    </div>
-
-                    <div className="mt-3 grid grid-cols-4 gap-1.5">
-                        {Array.from(
-                            {
-                                length: 31
-                            },
-                            (
-                                _,
-                                index
-                            ) => {
-                                const day =
-                                    index + 1
-
-                                const key =
-                                    `d${day}`
-
-                                const status =
-                                    (
-                                        row[
-                                            `${key}_status`
-                                        ] ??
-                                        "pending"
-                                    ) as DailyStatus
-
-                                return (
-                                    <MobileDailyValue
-                                        key={`${row.id}-${row.machine}-${row.Shortpart}-${key}`}
-                                        value={
-                                            row[
-                                                key
-                                            ] ??
-                                            0
-                                        }
-                                        status={
-                                            status
-                                        }
-                                        day={
-                                            day
-                                        }
-                                    />
-                                )
-                            }
-                        )}
-                    </div>
-                </div>
-            </AccordionDetails>
-        </Accordion>
-    )
-}
+                return (
+                  <MobileDailyValue
+                    key={`${row.id}-${row.machine}-${row.Shortpart}-${key}`}
+                    value={row[key] ?? 0}
+                    status={status}
+                    day={day}
+                  />
+                );
+              },
+            )}
+          </div>
+        </div>
+      </AccordionDetails>
+    </Accordion>
+  );
+};
 
 export const PlanViewMobile = ({
-    fecha,
-    setFecha,
-    plant,
-    setPlant,
-    plants,
-    machine,
-    setMachine,
-    machines,
-    plan,
-    summarize,
-    setSummarize
+  fecha,
+  setFecha,
+  plant,
+  setPlant,
+  plants,
+  machine,
+  setMachine,
+  machines,
+  plan,
+  summarize,
+  setSummarize,
 }: PlanViewMobileProps) => {
-    const [search, setSearch] =
-        useState("")
+  const [search, setSearch] = useState("");
 
-    const visiblePlan =
-        useMemo(() => {
-            const normalizedSearch =
-                search
-                    .trim()
-                    .toLowerCase()
+  const visiblePlan = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
 
-            if (
-                normalizedSearch ===
-                ""
-            ) {
-                return plan
+    if (normalizedSearch === "") {
+      return plan;
+    }
+
+    return plan.filter((row) => {
+      const searchableValues = [
+        row.machine,
+        row.Shortpart,
+        row.PartNumber,
+        row.Customer,
+        row.Program,
+        row.Line,
+      ];
+
+      return searchableValues.some((value) =>
+        String(value ?? "")
+          .toLowerCase()
+          .includes(normalizedSearch),
+      );
+    });
+  }, [plan, search]);
+
+  const delayedCount = useMemo(() => {
+    return visiblePlan.filter((row) =>
+      Array.from(
+        {
+          length: 31,
+        },
+        (_, index) => row[`d${index + 1}_status`],
+      ).includes("delayed"),
+    ).length;
+  }, [visiblePlan]);
+
+  return (
+    <main className="min-h-screen bg-gray-100 pb-8">
+      <header className="sticky top-0 z-20 border-b border-gray-200 bg-white px-4 pb-4 pt-3 shadow-sm">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Producción
+            </p>
+
+            <h1 className="text-2xl font-bold text-gray-900">PlanView</h1>
+          </div>
+
+          <Chip
+            label={`${visiblePlan.length} ${
+              visiblePlan.length === 1 ? "registro" : "registros"
+            }`}
+            size="small"
+            sx={{
+              backgroundColor: "#f3f4f6",
+              color: "#374151",
+              fontWeight: 700,
+            }}
+          />
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3">
+          <DatePicker
+            label="Mes"
+            openTo="month"
+            views={["year", "month"]}
+            yearsOrder="desc"
+            value={fecha}
+            onChange={(newValue) => {
+              if (!newValue) {
+                return;
+              }
+
+              setFecha(dayjs(newValue).startOf("month"));
+            }}
+            slotProps={{
+              textField: {
+                fullWidth: true,
+                size: "small",
+              },
+            }}
+          />
+
+          <FormControl fullWidth size="small">
+            <InputLabel id="mobile-plant-label">Planta</InputLabel>
+
+            <Select
+              labelId="mobile-plant-label"
+              id="mobile-plant-select"
+              value={plant}
+              label="Planta"
+              onChange={(event) => {
+                setPlant(String(event.target.value));
+              }}
+            >
+              <MenuItem value="">Todas las plantas</MenuItem>
+
+              {plants.map((plantName) => (
+                <MenuItem key={plantName} value={plantName}>
+                  {plantName}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <FormControl fullWidth size="small">
+            <InputLabel id="mobile-machine-label">Línea</InputLabel>
+
+            <Select
+              labelId="mobile-machine-label"
+              id="mobile-machine-select"
+              value={machine}
+              label="Línea"
+              onChange={(event) => {
+                setMachine(String(event.target.value));
+              }}
+            >
+              <MenuItem value="">Todas las líneas</MenuItem>
+
+              {machines.map((line) => (
+                <MenuItem key={line} value={line}>
+                  {line}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={summarize}
+                onChange={(event) => {
+                  setSummarize(event.target.checked);
+                }}
+                size="small"
+                sx={{
+                  color: "#6b7280",
+
+                  "&.Mui-checked": {
+                    color: "#2563eb",
+                  },
+                }}
+              />
             }
+            label="Agrupar por turno y Shortpart"
+            sx={{
+              marginLeft: 0,
+              marginRight: 0,
 
-            return plan.filter(
-                row => {
-                    const searchableValues =
-                        [
-                            row.machine,
-                            row.Shortpart,
-                            row.PartNumber,
-                            row.Customer,
-                            row.Program,
-                            row.Line
-                        ]
+              "& .MuiFormControlLabel-label": {
+                color: "#374151",
+                fontSize: "13px",
+                fontWeight: 600,
+              },
+            }}
+          />
 
-                    return searchableValues.some(
-                        value =>
-                            String(
-                                value ??
-                                    ""
-                            )
-                                .toLowerCase()
-                                .includes(
-                                    normalizedSearch
-                                )
-                    )
-                }
-            )
-        }, [plan, search])
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Buscar línea, shortpart o número de parte"
+            className={[
+              "h-10",
+              "w-full",
+              "rounded-lg",
+              "border",
+              "border-gray-300",
+              "bg-white",
+              "px-3",
+              "text-sm",
+              "text-gray-900",
+              "outline-none",
+              "transition",
+              "placeholder:text-gray-400",
+              "focus:border-blue-500",
+              "focus:ring-2",
+              "focus:ring-blue-100",
+            ].join(" ")}
+          />
+        </div>
 
-    const delayedCount =
-        useMemo(() => {
-            return visiblePlan.filter(
-                row =>
-                    Array.from(
-                        {
-                            length: 31
-                        },
-                        (
-                            _,
-                            index
-                        ) =>
-                            row[
-                                `d${index + 1}_status`
-                            ]
-                    ).includes(
-                        "delayed"
-                    )
-            ).length
-        }, [visiblePlan])
+        {delayedCount > 0 && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <WarningAmberRoundedIcon fontSize="small" />
 
-    return (
-        <main className="min-h-screen bg-gray-100 pb-8">
-            <header className="sticky top-0 z-20 border-b border-gray-200 bg-white px-4 pb-4 pt-3 shadow-sm">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Producción
-                        </p>
+            <span className="font-semibold">
+              {delayedCount}{" "}
+              {delayedCount === 1 ? "registro atrasado" : "registros atrasados"}
+            </span>
+          </div>
+        )}
+      </header>
 
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            PlanView
-                        </h1>
-                    </div>
+      <section className="space-y-3 p-3">
+        {visiblePlan.length > 0 ? (
+          visiblePlan.map((row, index) => (
+            <PlanCard
+              key={row.id ?? `${row.machine}-${row.Shortpart}-${index}`}
+              row={row}
+            />
+          ))
+        ) : (
+          <div className="rounded-2xl border border-gray-200 bg-white px-5 py-10 text-center shadow-sm">
+            <Inventory2OutlinedIcon
+              sx={{
+                fontSize: 42,
+                color: "#9ca3af",
+              }}
+            />
 
-                    <Chip
-                        label={`${
-                            visiblePlan.length
-                        } ${
-                            visiblePlan.length ===
-                            1
-                                ? "registro"
-                                : "registros"
-                        }`}
-                        size="small"
-                        sx={{
-                            backgroundColor:
-                                "#f3f4f6",
-                            color:
-                                "#374151",
-                            fontWeight:
-                                700
-                        }}
-                    />
-                </div>
+            <h2 className="mt-3 font-bold text-gray-800">No hay registros</h2>
 
-                <div className="mt-4 grid grid-cols-1 gap-3">
-                    <DatePicker
-                        label="Mes"
-                        openTo="month"
-                        views={[
-                            "year",
-                            "month"
-                        ]}
-                        yearsOrder="desc"
-                        value={fecha}
-                        onChange={
-                            newValue => {
-                                if (
-                                    !newValue
-                                ) {
-                                    return
-                                }
-
-                                setFecha(
-                                    dayjs(
-                                        newValue
-                                    ).startOf(
-                                        "month"
-                                    )
-                                )
-                            }
-                        }
-                        slotProps={{
-                            textField: {
-                                fullWidth:
-                                    true,
-                                size:
-                                    "small"
-                            }
-                        }}
-                    />
-
-                    <FormControl
-                        fullWidth
-                        size="small"
-                    >
-                        <InputLabel id="mobile-plant-label">
-                            Planta
-                        </InputLabel>
-
-                        <Select
-                            labelId="mobile-plant-label"
-                            id="mobile-plant-select"
-                            value={plant}
-                            label="Planta"
-                            onChange={
-                                event => {
-                                    setPlant(
-                                        String(
-                                            event
-                                                .target
-                                                .value
-                                        )
-                                    )
-                                }
-                            }
-                        >
-                            <MenuItem value="">
-                                Todas las
-                                plantas
-                            </MenuItem>
-
-                            {plants.map(
-                                plantName => (
-                                    <MenuItem
-                                        key={
-                                            plantName
-                                        }
-                                        value={
-                                            plantName
-                                        }
-                                    >
-                                        {
-                                            plantName
-                                        }
-                                    </MenuItem>
-                                )
-                            )}
-                        </Select>
-                    </FormControl>
-
-                    <FormControl
-                        fullWidth
-                        size="small"
-                    >
-                        <InputLabel id="mobile-machine-label">
-                            Línea
-                        </InputLabel>
-
-                        <Select
-                            labelId="mobile-machine-label"
-                            id="mobile-machine-select"
-                            value={machine}
-                            label="Línea"
-                            onChange={
-                                event => {
-                                    setMachine(
-                                        String(
-                                            event
-                                                .target
-                                                .value
-                                        )
-                                    )
-                                }
-                            }
-                        >
-                            <MenuItem value="">
-                                Todas las líneas
-                            </MenuItem>
-
-                            {machines.map(
-                                line => (
-                                    <MenuItem
-                                        key={line}
-                                        value={line}
-                                    >
-                                        {line}
-                                    </MenuItem>
-                                )
-                            )}
-                        </Select>
-                    </FormControl>
-
-                    <FormControlLabel
-                        control={
-                            <Checkbox
-                                checked={
-                                    summarize
-                                }
-                                onChange={
-                                    event => {
-                                        setSummarize(
-                                            event
-                                                .target
-                                                .checked
-                                        )
-                                    }
-                                }
-                                size="small"
-                                sx={{
-                                    color:
-                                        "#6b7280",
-
-                                    "&.Mui-checked":
-                                        {
-                                            color:
-                                                "#2563eb"
-                                        }
-                                }}
-                            />
-                        }
-                        label="Agrupar por turno y Shortpart"
-                        sx={{
-                            marginLeft: 0,
-                            marginRight: 0,
-
-                            "& .MuiFormControlLabel-label":
-                                {
-                                    color:
-                                        "#374151",
-                                    fontSize:
-                                        "13px",
-                                    fontWeight:
-                                        600
-                                }
-                        }}
-                    />
-
-                    <input
-                        value={search}
-                        onChange={
-                            event =>
-                                setSearch(
-                                    event
-                                        .target
-                                        .value
-                                )
-                        }
-                        placeholder="Buscar línea, shortpart o número de parte"
-                        className={[
-                            "h-10",
-                            "w-full",
-                            "rounded-lg",
-                            "border",
-                            "border-gray-300",
-                            "bg-white",
-                            "px-3",
-                            "text-sm",
-                            "text-gray-900",
-                            "outline-none",
-                            "transition",
-                            "placeholder:text-gray-400",
-                            "focus:border-blue-500",
-                            "focus:ring-2",
-                            "focus:ring-blue-100"
-                        ].join(" ")}
-                    />
-                </div>
-
-                {delayedCount >
-                    0 && (
-                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                        <WarningAmberRoundedIcon
-                            fontSize="small"
-                        />
-
-                        <span className="font-semibold">
-                            {
-                                delayedCount
-                            }{" "}
-                            {delayedCount ===
-                            1
-                                ? "registro atrasado"
-                                : "registros atrasados"}
-                        </span>
-                    </div>
-                )}
-            </header>
-
-            <section className="space-y-3 p-3">
-                {visiblePlan.length >
-                0 ? (
-                    visiblePlan.map(
-                        (
-                            row,
-                            index
-                        ) => (
-                            <PlanCard
-                                key={
-                                    row.id ??
-                                    `${row.machine}-${row.Shortpart}-${index}`
-                                }
-                                row={row}
-                            />
-                        )
-                    )
-                ) : (
-                    <div className="rounded-2xl border border-gray-200 bg-white px-5 py-10 text-center shadow-sm">
-                        <Inventory2OutlinedIcon
-                            sx={{
-                                fontSize:
-                                    42,
-                                color:
-                                    "#9ca3af"
-                            }}
-                        />
-
-                        <h2 className="mt-3 font-bold text-gray-800">
-                            No hay registros
-                        </h2>
-
-                        <p className="mt-1 text-sm text-gray-500">
-                            No se
-                            encontraron
-                            registros para
-                            el mes, la planta
-                            y la línea
-                            seleccionados.
-                        </p>
-                    </div>
-                )}
-            </section>
-        </main>
-    )
-}
+            <p className="mt-1 text-sm text-gray-500">
+              No se encontraron registros para el mes, la planta y la línea
+              seleccionados.
+            </p>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+};

@@ -1,91 +1,71 @@
-import React, { useEffect, useState } from 'react'
-import {  Outlet } from 'react-router-dom'
-import { GetProduction } from '../../../api/ReportApi'
-import { useQuery } from '@tanstack/react-query'
-import type { Plant } from '../../../types/PlantForms'
-import type { Dayjs } from 'dayjs'
-import dayjs from 'dayjs'
+import { useState } from "react";
+
+import { Outlet } from "react-router-dom";
+
+import { useQuery } from "@tanstack/react-query";
+
+import type { Dayjs } from "dayjs";
+
+import dayjs from "dayjs";
+
+import { GetFollowUp } from "../../../api/ReportApi";
 
 export const Production = () => {
+  const [fecha, setFecha] = useState<Dayjs | null>(dayjs());
 
-    const [dt, setDt] = useState([])
-    const [fecha, setFecha] = useState<Dayjs | null>(dayjs());
-    const { data,refetch } = useQuery({
-        queryKey: ['Production'],
-        queryFn: ()=>GetProduction(fecha?.format("YYYY-MM-DD")),
-        retry: false
-    })
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["FollowUp", fecha?.format("YYYY-MM-DD")],
 
-    
-    const separateData = (x, prod, machines, day) => {
-        const result = {
-            ta: prod.filter(x => x.DAY == day && x.SHIFT == 1 && machines.includes(x.line_c)).reduce((sum, x) => sum + x.PROD, 0),
-            tb: prod.filter(x => x.DAY == day && x.SHIFT == 2 && machines.includes(x.line_c)).reduce((sum, x) => sum + x.PROD, 0),
-            tc: prod.filter(x => x.DAY == day && x.SHIFT == 3 && machines.includes(x.line_c)).reduce((sum, x) => sum + x.PROD, 0),
-            total: prod.filter(x => x.DAY == day && machines.includes(x.line_c)).reduce((sum, x) => sum + x.PROD, 0)
-        };
-        return result
-    }
+    queryFn: () => GetFollowUp(fecha?.format("YYYY-MM-DD") ?? ""),
 
-    
-    useEffect(() => {
-        if (data == null) return
-        const plant: Plant[] = data?.plant
-        const prod = data?.data
-        plant?.sort((a, b) => a.name.localeCompare(b.name))
+    enabled: fecha !== null,
 
+    retry: false,
 
-        const info = []
-        plant?.map(x => {
+    staleTime: 30 * 1000,
 
-            const machines = x.Machine?.map(x => x.machineCode);
-            info.push({
-                name: x.name,
-                code: x.Codes?.name,
-                day1: separateData(x, prod, machines, 1),
-                day2: separateData(x, prod, machines, 2),
-                day3: separateData(x, prod, machines, 3),
-                day4: separateData(x, prod, machines, 4),
-                day5: separateData(x, prod, machines, 5),
-                day6: separateData(x, prod, machines, 6),
-                day7: separateData(x, prod, machines, 7),
-                day8: separateData(x, prod, machines, 8),
-                day9: separateData(x, prod, machines, 9),
-                day10: separateData(x, prod, machines, 10),
-                day11: separateData(x, prod, machines, 11),
-                day12: separateData(x, prod, machines, 12),
-                day13: separateData(x, prod, machines, 13),
-                day14: separateData(x, prod, machines, 14),
-                day15: separateData(x, prod, machines, 15),
-                day16: separateData(x, prod, machines, 16),
-                day17: separateData(x, prod, machines, 17),
-                day18: separateData(x, prod, machines, 18),
-                day19: separateData(x, prod, machines, 19),
-                day20: separateData(x, prod, machines, 20),
-                day21: separateData(x, prod, machines, 21),
-                day22: separateData(x, prod, machines, 22),
-                day23: separateData(x, prod, machines, 23),
-                day24: separateData(x, prod, machines, 24),
-                day25: separateData(x, prod, machines, 25),
-                day26: separateData(x, prod, machines, 26),
-                day27: separateData(x, prod, machines, 27),
-                day28: separateData(x, prod, machines, 28),
-                day29: separateData(x, prod, machines, 29),
-                day30: separateData(x, prod, machines, 30),
-                day31: separateData(x, prod, machines, 31)
-            })
-        })
-        setDt(info)
+    refetchInterval: 30 * 1000,
+  });
 
-    }, [data])
-
-    
+  if (isLoading) {
     return (
-        <>
-            
-            <Outlet context={{ dt,fecha,setFecha,refetch  }}>
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-gray-300 border-t-blue-600" />
 
-            </Outlet>
-        </>
-    )
-}
+          <p className="mt-3 text-sm font-medium text-gray-600">
+            Cargando Follow Up...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="m-4 rounded-xl border border-red-200 bg-red-50 p-4">
+        <h2 className="font-bold text-red-700">
+          No fue posible cargar Follow Up
+        </h2>
+
+        <p className="mt-1 text-sm text-red-600">
+          {error instanceof Error
+            ? error.message
+            : "Ocurrió un error inesperado."}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <Outlet
+      context={{
+        data,
+        lines: data?.lines ?? [],
+        fecha,
+        setFecha,
+        refetch,
+      }}
+    />
+  );
+};
