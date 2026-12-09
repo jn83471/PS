@@ -9,10 +9,21 @@ export type FollowUpDailyProduction = {
   shift2: number;
   shift3: number;
 
+  plannedShift1: number;
+  plannedShift2: number;
+  plannedShift3: number;
+
   total: number;
+  planned: number;
 };
 
 export type FollowUpShiftTotals = {
+  shift1: number;
+  shift2: number;
+  shift3: number;
+};
+
+export type FollowUpPlannedShiftTotals = {
   shift1: number;
   shift2: number;
   shift3: number;
@@ -23,10 +34,6 @@ export type FollowUpLine = {
 
   lineName: string;
 
-  /*
-   * Una máquina puede estar relacionada con uno o varios
-   * programas en la planeación del mes seleccionado.
-   */
   programs: string[];
 
   plantId: number | null;
@@ -41,6 +48,8 @@ export type FollowUpLine = {
   excess: number;
 
   shifts: FollowUpShiftTotals;
+
+  plannedShifts: FollowUpPlannedShiftTotals;
 
   daily: FollowUpDailyProduction[];
 };

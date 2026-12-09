@@ -28,6 +28,8 @@ import type {
   FollowUpOutletContext,
 } from "../../../types/FollowUpTypes";
 
+import { FollowUpModal } from "./FollowUpModal";
+
 /*
  * Convierte cualquier valor a un texto normalizado.
  *
@@ -152,6 +154,11 @@ export const GnrProduction = () => {
    * - Program.
    */
   const [searchText, setSearchText] = useState<string>("");
+
+  /*
+   * Línea seleccionada para mostrar la modal.
+   */
+  const [selectedLine, setSelectedLine] = useState<FollowUpLine | null>(null);
 
   /*
    * Obtiene las plantas disponibles sin duplicados.
@@ -379,6 +386,14 @@ export const GnrProduction = () => {
 
   const handleClearSearch = () => {
     setSearchText("");
+  };
+
+  const handleOpenLine = (line: FollowUpLine) => {
+    setSelectedLine(line);
+  };
+
+  const handleCloseLine = () => {
+    setSelectedLine(null);
   };
 
   /*
@@ -811,6 +826,7 @@ export const GnrProduction = () => {
                   return (
                     <button
                       key={line.machine}
+                      onClick={() => handleOpenLine(line)}
                       type="button"
                       className={[
                         "group",
@@ -940,6 +956,12 @@ export const GnrProduction = () => {
           </div>
         </section>
       </div>
+      <FollowUpModal
+        open={selectedLine !== null}
+        line={selectedLine}
+        month={data?.month ?? ""}
+        onClose={handleCloseLine}
+      />
     </main>
   );
 };

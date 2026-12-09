@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Outlet } from "react-router-dom";
 
@@ -26,6 +26,41 @@ export const Production = () => {
 
     refetchInterval: 30 * 1000,
   });
+
+  /*
+   * Omite las líneas que no tienen producción
+   * ni planeación.
+   *
+   * Una línea permanece visible si cumple al menos
+   * una de estas condiciones:
+   *
+   * - Tiene producción real.
+   * - Tiene producción planeada.
+   *
+   * Ejemplos:
+   *
+   * produced: 0, planned: 0
+   * Resultado: se omite.
+   *
+   * produced: 0, planned: 500
+   * Resultado: se muestra para identificar que todavía
+   * no ha iniciado la producción planeada.
+   *
+   * produced: 300, planned: 0
+   * Resultado: se muestra para identificar producción
+   * realizada sin planeación.
+   */
+  const relevantLines = useMemo(() => {
+    const lines = data?.lines ?? [];
+
+    return lines.filter((line) => {
+      const produced = Number(line.produced ?? 0);
+
+      const planned = Number(line.planned ?? 0);
+
+      return produced !== 0 || planned !== 0;
+    });
+  }, [data?.lines]);
 
   if (isLoading) {
     return (
@@ -61,7 +96,7 @@ export const Production = () => {
     <Outlet
       context={{
         data,
-        lines: data?.lines ?? [],
+        lines: relevantLines,
         fecha,
         setFecha,
         refetch,

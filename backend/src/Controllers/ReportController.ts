@@ -8,7 +8,12 @@ import { Codes } from "../Models/Index";
 
 import { DBConfig, TenantConnection } from "../config/TenantConnection";
 
-import type { FollowUpDailyProduction, FollowUpLine, FollowUpResponse, ProductionRow } from "../types/MachineProduction";
+import type {
+  FollowUpDailyProduction,
+  FollowUpLine,
+  FollowUpResponse,
+  ProductionRow,
+} from "../types/MachineProduction";
 
 import { decrypt } from "../Utils/crypto";
 
@@ -46,6 +51,7 @@ type FollowUpPlanRow = {
   machine?: string | null;
   Line?: string | null;
   Program?: string | null;
+  Shift?: string | number | null;
   [key: string]: unknown;
 };
 
@@ -417,35 +423,75 @@ export class ReportController {
 
         const catalog = machineCatalog.get(machine);
 
+        /*
+         * Cada día conserva producción y planeación
+         * separadas por turno.
+         */
         const daily: FollowUpDailyProduction[] = Array.from(
           {
             length: daysInMonth,
           },
           (_, index) => ({
             day: index + 1,
+
             shift1: 0,
+
             shift2: 0,
+
             shift3: 0,
+
+            plannedShift1: 0,
+
+            plannedShift2: 0,
+
+            plannedShift3: 0,
+
             total: 0,
+
+            planned: 0,
           }),
         );
 
         const line: FollowUpLine = {
           machine,
+
           lineName: "",
+
           programs: [],
+
           plantId: catalog?.plantId ?? null,
+
           plantName: catalog?.plantName ?? "",
+
           produced: 0,
+
           planned: 0,
+
           adherence: 0,
+
           missing: 0,
+
           excess: 0,
+
           shifts: {
             shift1: 0,
+
             shift2: 0,
+
             shift3: 0,
           },
+
+          /*
+           * Planeación mensual acumulada por turno.
+           */
+          plannedShifts: {
+            shift1: 0,
+
+            shift2: 0,
+
+            shift3: 0,
+          },
+
           daily,
         };
 
@@ -455,11 +501,17 @@ export class ReportController {
       };
 
       /*
-       * Consolida la planeación mensual.
+       * Consolida la planeación mensual por máquina,
+       * día y turno.
        *
-       * Planeado por línea =
-       * suma de d1 a d31 de todos los registros
-       * relacionados con la misma máquina.
+       * Cada registro de Plans contiene:
+       *
+       * - machine
+       * - Shift
+       * - d1 a d31
+       *
+       * Una misma máquina puede tener varios registros por
+       * Shortpart, programa o turno. Todos se suman.
        */
       monthlyPlans.forEach((planModel) => {
         const plan = planModel.get({
@@ -485,15 +537,69 @@ export class ReportController {
             existingProgram.toLocaleUpperCase("es-MX") ===
             program.toLocaleUpperCase("es-MX"),
         );
+
         if (program !== "" && !programAlreadyExists) {
           line.programs.push(program);
+        }
+
+        /*
+         * Normaliza el turno del plan.
+         *
+         * Se admiten valores:
+         *
+         * 1, 2, 3
+         * A, B, C
+         * TA, TB, TC
+         */
+        const rawShift = String(plan.Shift ?? "")
+          .trim()
+          .toUpperCase();
+
+        let planShift: 1 | 2 | 3 | null = null;
+
+        if (rawShift === "1" || rawShift === "A" || rawShift === "TA") {
+          planShift = 1;
+        } else if (rawShift === "2" || rawShift === "B" || rawShift === "TB") {
+          planShift = 2;
+        } else if (rawShift === "3" || rawShift === "C" || rawShift === "TC") {
+          planShift = 3;
         }
 
         for (let day = 1; day <= daysInMonth; day++) {
           const plannedValue = Number(plan[`d${day}`] ?? 0);
 
-          if (Number.isFinite(plannedValue)) {
-            line.planned += plannedValue;
+          if (!Number.isFinite(plannedValue)) {
+            continue;
+          }
+
+          const daily = line.daily.find((item) => item.day === day);
+
+          if (!daily) {
+            continue;
+          }
+
+          /*
+           * Planeación general diaria y mensual.
+           */
+          daily.planned += plannedValue;
+
+          line.planned += plannedValue;
+
+          /*
+           * Planeación diaria y mensual por turno.
+           */
+          if (planShift === 1) {
+            daily.plannedShift1 += plannedValue;
+
+            line.plannedShifts.shift1 += plannedValue;
+          } else if (planShift === 2) {
+            daily.plannedShift2 += plannedValue;
+
+            line.plannedShifts.shift2 += plannedValue;
+          } else if (planShift === 3) {
+            daily.plannedShift3 += plannedValue;
+
+            line.plannedShifts.shift3 += plannedValue;
           }
         }
       });

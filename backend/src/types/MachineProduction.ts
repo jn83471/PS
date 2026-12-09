@@ -1,69 +1,83 @@
 export type ProductionRow = {
-    line_c: string
-    DAY: number
-    SHIFT: number
-    PROD: number
-    Def?: number
-    MONTH?: number
-}
+  line_c: string;
+  DAY: number;
+  SHIFT: number;
+  PROD: number;
+  Def?: number;
+  MONTH?: number;
+};
 
 /*
- * Producción de una línea durante un día operativo.
+ * Información diaria de una línea.
  *
- * El día operativo comienza a las 06:51 y termina
- * a las 06:50 del día siguiente.
+ * La producción y la planeación se conservan
+ * separadas por turno para poder construir:
+ *
+ * - La gráfica general.
+ * - La gráfica del turno 1.
+ * - La gráfica del turno 2.
+ * - La gráfica del turno 3.
  */
 export type FollowUpDailyProduction = {
-    day: number
+  day: number;
 
-    shift1: number
-    shift2: number
-    shift3: number
+  shift1: number;
+  shift2: number;
+  shift3: number;
 
-    total: number
-}
+  plannedShift1: number;
+  plannedShift2: number;
+  plannedShift3: number;
+
+  total: number;
+  planned: number;
+};
 
 /*
  * Producción mensual acumulada por turno.
  */
 export type FollowUpShiftTotals = {
-    shift1: number
-    shift2: number
-    shift3: number
-}
+  shift1: number;
+  shift2: number;
+  shift3: number;
+};
+
+/*
+ * Planeación mensual acumulada por turno.
+ */
+export type FollowUpPlannedShiftTotals = {
+  shift1: number;
+  shift2: number;
+  shift3: number;
+};
 
 /*
  * Información consolidada de una línea.
- *
- * Una línea puede tener varios registros de planeación
- * asociados a distintos Shortpart. El campo planned
- * contendrá la suma de d1 a d31 de todos esos registros.
- *
- * El campo produced contendrá toda la producción real
- * registrada para el mismo código de máquina.
  */
 export type FollowUpLine = {
-    machine: string
+  machine: string;
 
-    lineName: string
+  lineName: string;
 
-    programs: string[]
+  programs: string[];
 
-    plantId: number | null
-    plantName: string
+  plantId: number | null;
+  plantName: string;
 
-    produced: number
-    planned: number
+  produced: number;
+  planned: number;
 
-    adherence: number
+  adherence: number;
 
-    missing: number
-    excess: number
+  missing: number;
+  excess: number;
 
-    shifts: FollowUpShiftTotals
+  shifts: FollowUpShiftTotals;
 
-    daily: FollowUpDailyProduction[]
-}
+  plannedShifts: FollowUpPlannedShiftTotals;
+
+  daily: FollowUpDailyProduction[];
+};
 
 /*
  * Respuesta completa del endpoint:
@@ -71,9 +85,9 @@ export type FollowUpLine = {
  * GET /api/report/follow-up?fecha=2026-12-07
  */
 export type FollowUpResponse = {
-    month: string
+  month: string;
 
-    generatedAt: string
+  generatedAt: string;
 
-    lines: FollowUpLine[]
-}
+  lines: FollowUpLine[];
+};
