@@ -10,6 +10,8 @@ import { DBConfig, TenantConnection } from "../config/TenantConnection";
 
 import type {
   FollowUpDailyProduction,
+  FollowUpInspectionDetailResponse,
+  FollowUpInspectionPiece,
   FollowUpLine,
   FollowUpResponse,
   ProductionRow,
@@ -31,9 +33,28 @@ type FollowUpProductionRow = {
   line_c: string;
   DAY: number | string;
   SHIFT: number | string;
+  SHORTPART: string;
   PROD: number | string;
 };
+/*
+ * Representa una fila de insp_res antes de normalizarla.
+ *
+ * SQL Server puede devolver fechas como Date y campos char
+ * con espacios al final. Estos valores se normalizan antes
+ * de enviarse al frontend.
+ */
+type FollowUpInspectionRawRow = Record<string, unknown> & {
+  operationalDay: number | string;
+  operationalShift: number | string;
+};
 
+/*
+ * Resultado obtenido de una fuente GACS.
+ */
+type FollowUpInspectionSourceResult = {
+  source: string;
+  pieces: FollowUpInspectionRawRow[];
+};
 /*
  * Relaciona un código de máquina con su planta.
  */
@@ -52,6 +73,8 @@ type FollowUpPlanRow = {
   Line?: string | null;
   Program?: string | null;
   Shift?: string | number | null;
+  Shortpart?: string | null;
+  Kmh?: string | number | null;
   [key: string]: unknown;
 };
 
@@ -73,6 +96,177 @@ const formatFollowUpDate = (date: Date): string => {
 };
 
 export class ReportController {
+  /*
+   * Elimina espacios adicionales de campos char y varchar.
+   */
+  static normalizeInspectionText = (value: unknown): string => {
+    return String(value ?? "").trim();
+  };
+
+  /*
+   * Normaliza texto opcional conservando null.
+   */
+  static normalizeNullableInspectionText = (value: unknown): string | null => {
+    if (value === null || value === undefined) {
+      return null;
+    }
+
+    return String(value).trim();
+  };
+
+  /*
+   * Convierte fechas devueltas por Sequelize a texto ISO.
+   */
+  static normalizeInspectionDate = (value: unknown): string => {
+    if (value === null || value === undefined || value === "") {
+      return "";
+    }
+
+    if (value instanceof Date) {
+      return value.toISOString();
+    }
+
+    const parsedDate = new Date(String(value));
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return String(value);
+    }
+
+    return parsedDate.toISOString();
+  };
+
+  /*
+   * Normaliza fechas opcionales conservando null.
+   */
+  static normalizeNullableInspectionDate = (value: unknown): string | null => {
+    if (value === null || value === undefined || value === "") {
+      return null;
+    }
+
+    return this.normalizeInspectionDate(value);
+  };
+
+  /*
+   * Convierte una fila de insp_res a la estructura utilizada
+   * por la modal de piezas inspeccionadas.
+   */
+  static normalizeInspectionPiece = (
+    row: FollowUpInspectionRawRow,
+    source: string,
+  ): FollowUpInspectionPiece => {
+    const caseQuantity = Number(row.case_qty ?? 0);
+
+    const operationalDay = Number(row.operationalDay);
+
+    const operationalShift = Number(row.operationalShift);
+
+    return {
+      prodlbl_no: this.normalizeInspectionText(row.prodlbl_no),
+
+      wrkproc_c: this.normalizeInspectionText(row.wrkproc_c),
+
+      insp_dt: this.normalizeInspectionDate(row.insp_dt),
+
+      caselbl_no: this.normalizeNullableInspectionText(row.caselbl_no),
+
+      case_qty: Number.isFinite(caseQuantity) ? caseQuantity : 0,
+
+      stkin_dt: this.normalizeNullableInspectionDate(row.stkin_dt),
+
+      prod_section_c: this.normalizeInspectionText(row.prod_section_c),
+
+      insp_section_c: this.normalizeInspectionText(row.insp_section_c),
+
+      sub_section_c: this.normalizeNullableInspectionText(row.sub_section_c),
+
+      line_c: this.normalizeInspectionText(row.line_c).toUpperCase(),
+
+      group_c: this.normalizeNullableInspectionText(row.group_c),
+
+      shift: this.normalizeInspectionText(row.shift),
+
+      shift_st_dt: this.normalizeNullableInspectionDate(row.shift_st_dt),
+
+      inspatrn_c: this.normalizeNullableInspectionText(row.inspatrn_c),
+
+      worker_c1: this.normalizeInspectionText(row.worker_c1),
+
+      worker_c2: this.normalizeNullableInspectionText(row.worker_c2),
+
+      worker_c3: this.normalizeNullableInspectionText(row.worker_c3),
+
+      worker_c4: this.normalizeNullableInspectionText(row.worker_c4),
+
+      worker_c5: this.normalizeNullableInspectionText(row.worker_c5),
+
+      worker_c6: this.normalizeNullableInspectionText(row.worker_c6),
+
+      worker_c7: this.normalizeNullableInspectionText(row.worker_c7),
+
+      worker_c8: this.normalizeNullableInspectionText(row.worker_c8),
+
+      crct_brd_no: this.normalizeNullableInspectionText(row.crct_brd_no),
+
+      product_no: this.normalizeInspectionText(row.product_no),
+
+      cusdesch_c1: this.normalizeInspectionText(row.cusdesch_c1),
+
+      cusdesch_c2: this.normalizeInspectionText(row.cusdesch_c2),
+
+      intdesch_c: this.normalizeNullableInspectionText(row.intdesch_c),
+
+      dlvy_note_no: this.normalizeNullableInspectionText(row.dlvy_note_no),
+
+      cust_c: this.normalizeInspectionText(row.cust_c),
+
+      carmdl_c: this.normalizeInspectionText(row.carmdl_c),
+
+      rslt_flg:
+        row.rslt_flg === true || row.rslt_flg === 1 || row.rslt_flg === "1",
+
+      action_tp: this.normalizeInspectionText(row.action_tp),
+
+      stkin_tp: this.normalizeInspectionText(row.stkin_tp),
+
+      prod_cat: this.normalizeNullableInspectionText(row.prod_cat),
+
+      recv_reinsp_tp: this.normalizeNullableInspectionText(row.recv_reinsp_tp),
+
+      old_prodlbl_no: this.normalizeNullableInspectionText(row.old_prodlbl_no),
+
+      std_prod_ref: this.normalizeNullableInspectionText(row.std_prod_ref),
+
+      lot_no: this.normalizeNullableInspectionText(row.lot_no),
+
+      USER_ID: this.normalizeInspectionText(row.USER_ID),
+
+      trml_nm: this.normalizeInspectionText(row.trml_nm),
+
+      ent_dt: this.normalizeInspectionDate(row.ent_dt),
+
+      upd_dt: this.normalizeInspectionDate(row.upd_dt),
+
+      ProdID_Sd_S: this.normalizeNullableInspectionText(row.ProdID_Sd_S),
+
+      ProdID_Sd_L: this.normalizeNullableInspectionText(row.ProdID_Sd_L),
+
+      ProdID_Sd_R: this.normalizeNullableInspectionText(row.ProdID_Sd_R),
+
+      qasending_flg: this.normalizeNullableInspectionText(row.qasending_flg),
+
+      QRlbl_no: this.normalizeNullableInspectionText(row.QRlbl_no),
+
+      Prodlblserial: this.normalizeNullableInspectionText(row.Prodlblserial),
+
+      Caselblserial: this.normalizeNullableInspectionText(row.Caselblserial),
+
+      operationalDay: Number.isFinite(operationalDay) ? operationalDay : 0,
+
+      operationalShift: operationalShift as 1 | 2 | 3,
+
+      source,
+    };
+  };
   /*
    * FOLLOW UP
    *
@@ -364,8 +558,13 @@ export class ReportController {
 
           const quantity = Number(productionRow.PROD ?? 0);
 
+          const shortpart = String(productionRow.SHORTPART ?? "")
+            .trim()
+            .toUpperCase();
+
           if (
             machine === "" ||
+            shortpart === "" ||
             !machineCatalog.has(machine) ||
             day < 1 ||
             day > 31 ||
@@ -379,6 +578,7 @@ export class ReportController {
           const existing = production.find(
             (item) =>
               String(item.line_c).trim().toUpperCase() === machine &&
+              String(item.SHORTPART).trim().toUpperCase() === shortpart &&
               Number(item.DAY) === day &&
               Number(item.SHIFT) === shift,
           );
@@ -391,13 +591,142 @@ export class ReportController {
 
           production.push({
             line_c: machine,
+            SHORTPART: shortpart,
             DAY: day,
             SHIFT: shift,
             PROD: quantity,
           });
         });
       });
+      /*
+       * DIAGNÓSTICO TEMPORAL:
+       *
+       * Comprueba que cada combinación machine + Shortpart
+       * encontrada en producción tenga un valor Kmh dentro
+       * del plan mensual.
+       */
+      const kmhByMachineAndShortpart = new Map<string, number>();
 
+      monthlyPlans.forEach((planModel) => {
+        const plan = planModel.get({
+          plain: true,
+        }) as FollowUpPlanRow;
+
+        const machine = String(plan.machine ?? "")
+          .trim()
+          .toUpperCase();
+
+        const shortpart = String(plan.Shortpart ?? "")
+          .trim()
+          .toUpperCase();
+
+        const kmh = Number(plan.Kmh ?? 0);
+
+        if (
+          machine === "" ||
+          shortpart === "" ||
+          !Number.isFinite(kmh) ||
+          kmh <= 0
+        ) {
+          return;
+        }
+
+        kmhByMachineAndShortpart.set(`${machine}|${shortpart}`, kmh);
+      });
+
+      const productionKmhCoverage = new Map<
+        string,
+        {
+          machine: string;
+          totalPieces: number;
+          matchedPieces: number;
+          unmatchedPieces: number;
+          unmatchedShortparts: Map<string, number>;
+        }
+      >();
+
+      production.forEach((productionRow) => {
+        const machine = String(productionRow.line_c ?? "")
+          .trim()
+          .toUpperCase();
+
+        const shortpart = String(productionRow.SHORTPART ?? "")
+          .trim()
+          .toUpperCase();
+
+        const quantity = Number(productionRow.PROD ?? 0);
+
+        if (machine === "" || shortpart === "" || !Number.isFinite(quantity)) {
+          return;
+        }
+
+        const current = productionKmhCoverage.get(machine) ?? {
+          machine,
+
+          totalPieces: 0,
+
+          matchedPieces: 0,
+
+          unmatchedPieces: 0,
+
+          unmatchedShortparts: new Map<string, number>(),
+        };
+
+        current.totalPieces += quantity;
+
+        const hasKmh = kmhByMachineAndShortpart.has(`${machine}|${shortpart}`);
+
+        if (hasKmh) {
+          current.matchedPieces += quantity;
+        } else {
+          current.unmatchedPieces += quantity;
+
+          current.unmatchedShortparts.set(
+            shortpart,
+            (current.unmatchedShortparts.get(shortpart) ?? 0) + quantity,
+          );
+        }
+
+        productionKmhCoverage.set(machine, current);
+      });
+
+      const productionKmhCoverageSummary = Array.from(
+        productionKmhCoverage.values(),
+      )
+        .map((item) => ({
+          machine: item.machine,
+
+          totalPieces: item.totalPieces,
+
+          matchedPieces: item.matchedPieces,
+
+          unmatchedPieces: item.unmatchedPieces,
+
+          coveragePercent:
+            item.totalPieces > 0
+              ? Number(
+                  ((item.matchedPieces / item.totalPieces) * 100).toFixed(2),
+                )
+              : 100,
+
+          unmatchedShortparts: Array.from(
+            item.unmatchedShortparts.entries(),
+          ).map(([shortpart, pieces]) => ({
+            shortpart,
+
+            pieces,
+          })),
+        }))
+        .filter((item) => item.unmatchedPieces > 0)
+        .sort(
+          (first, second) => second.unmatchedPieces - first.unmatchedPieces,
+        );
+
+      console.log("COBERTURA KMH DE PRODUCCIÓN:");
+
+      console.dir(productionKmhCoverageSummary, {
+        depth: null,
+      });
       const lineMap = new Map<string, FollowUpLine>();
 
       const daysInMonth = new Date(year, month, 0).getDate();
@@ -701,6 +1030,456 @@ export class ReportController {
   };
 
   /*
+   * FOLLOW UP DETAILS
+   *
+   * Devuelve las piezas individuales que conforman un total
+   * de producción mostrado en la gráfica o en la tabla.
+   *
+   * GET /api/report/follow-up/details
+   *
+   * Parámetros:
+   *
+   * fecha=2026-12-01
+   * machine=C001
+   * day=1
+   * shift=1             opcional
+   * expectedCount=259
+   */
+  static FollowUpDetails: any = async (req: Request, res: Response) => {
+    try {
+      const fecha = String(req.query?.fecha ?? "").trim();
+
+      const machine = String(req.query?.machine ?? "")
+        .trim()
+        .toUpperCase();
+
+      const day = Number(req.query?.day);
+
+      const shiftText = String(req.query?.shift ?? "").trim();
+
+      const expectedCountText = String(req.query?.expectedCount ?? "").trim();
+
+      const dateMatch = fecha.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
+
+      if (!dateMatch) {
+        return res.status(400).json({
+          error: "La fecha debe tener el formato YYYY-MM-DD.",
+        });
+      }
+
+      const year = Number(dateMatch[1]);
+
+      const month = Number(dateMatch[2]);
+
+      if (
+        !Number.isInteger(year) ||
+        !Number.isInteger(month) ||
+        month < 1 ||
+        month > 12
+      ) {
+        return res.status(400).json({
+          error: "El año o el mes recibido no es válido.",
+        });
+      }
+
+      if (machine === "") {
+        return res.status(400).json({
+          error: "El código de máquina es obligatorio.",
+        });
+      }
+
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      if (!Number.isInteger(day) || day < 1 || day > daysInMonth) {
+        return res.status(400).json({
+          error: `El día debe estar entre 1 y ${daysInMonth}.`,
+        });
+      }
+
+      let shift: 1 | 2 | 3 | null = null;
+
+      if (shiftText !== "") {
+        const numericShift = Number(shiftText);
+
+        if (numericShift !== 1 && numericShift !== 2 && numericShift !== 3) {
+          return res.status(400).json({
+            error: "El turno debe ser 1, 2 o 3.",
+          });
+        }
+
+        shift = numericShift as 1 | 2 | 3;
+      }
+
+      let expectedCount: number | null = null;
+
+      if (expectedCountText !== "") {
+        const parsedExpectedCount = Number(expectedCountText);
+
+        if (!Number.isInteger(parsedExpectedCount) || parsedExpectedCount < 0) {
+          return res.status(400).json({
+            error: "expectedCount debe ser un entero igual o mayor que cero.",
+          });
+        }
+
+        expectedCount = parsedExpectedCount;
+      }
+
+      /*
+       * Comprueba que la máquina exista y que el usuario
+       * tenga permiso para consultar su planta.
+       */
+      const authorizedPlants = await Plants.findAll({
+        where:
+          req.User.PlantId == null
+            ? {
+                status: true,
+              }
+            : {
+                status: true,
+                id: req.User.PlantId,
+              },
+
+        include: [
+          {
+            model: Machine,
+
+            as: "Machine",
+
+            required: true,
+
+            where: {
+              status: true,
+
+              machineCode: machine,
+            },
+          },
+        ],
+
+        logging: false,
+      });
+
+      if (authorizedPlants.length === 0) {
+        return res.status(404).json({
+          error:
+            "La máquina no existe o no está disponible para el usuario autenticado.",
+        });
+      }
+
+      /*
+       * Día operativo:
+       *
+       * Inicio: día seleccionado a las 06:51.
+       * Fin: día siguiente a las 06:51.
+       */
+      const operationalStart = new Date(year, month - 1, day, 6, 51, 0, 0);
+
+      const operationalEnd = new Date(year, month - 1, day + 1, 6, 51, 0, 0);
+
+      const startDate = `${formatFollowUpDate(operationalStart)} 06:51:00`;
+
+      const endDate = `${formatFollowUpDate(operationalEnd)} 06:51:00`;
+
+      /*
+       * Obtiene todas las máquinas activas que puede consultar
+       * el usuario autenticado.
+       *
+       * Esta consulta es independiente de authorizedPlants:
+       *
+       * authorizedPlants valida el acceso a la máquina específica.
+       *
+       * allAuthorizedPlants obtiene todas las fuentes GACS que
+       * participan en el Follow Up general del usuario.
+       */
+      const allAuthorizedPlants = await Plants.findAll({
+        where:
+          req.User.PlantId == null
+            ? {
+                status: true,
+              }
+            : {
+                status: true,
+
+                id: req.User.PlantId,
+              },
+
+        include: [
+          {
+            model: Machine,
+
+            as: "Machine",
+
+            required: true,
+
+            where: {
+              status: true,
+            },
+
+            attributes: ["machineCode"],
+          },
+        ],
+
+        logging: false,
+      });
+
+      /*
+       * Construye la lista de códigos de máquinas autorizadas
+       * sin valores vacíos ni duplicados.
+       */
+      const authorizedMachineCodes = [
+        ...new Set(
+          allAuthorizedPlants
+            .flatMap((plant) =>
+              plant.Machine.map((allowedMachine) =>
+                String(allowedMachine.machineCode ?? "")
+                  .trim()
+                  .toUpperCase(),
+              ),
+            )
+            .filter((machineCode) => machineCode !== ""),
+        ),
+      ];
+
+      if (authorizedMachineCodes.length === 0) {
+        return res.status(404).json({
+          error:
+            "No se encontraron máquinas activas disponibles para el usuario autenticado.",
+        });
+      }
+
+      /*
+       * Recupera todas las fuentes relacionadas con las máquinas
+       * autorizadas.
+       *
+       * Esto replica el alcance de fuentes utilizado por el
+       * Follow Up general. La consulta SQL posterior seguirá
+       * filtrando únicamente la máquina seleccionada.
+       */
+      const servers = await Codes.findAll({
+        attributes: ["key", "type", "cryServer"],
+
+        include: [
+          {
+            model: Machine,
+
+            required: true,
+
+            as: "Machine",
+
+            where: {
+              status: true,
+
+              machineCode: {
+                [Op.in]: authorizedMachineCodes,
+              },
+            },
+
+            attributes: [],
+          },
+        ],
+
+        logging: false,
+      });
+
+      const tenantsGacs: DBConfig[] = [];
+
+      servers.forEach((server) => {
+        try {
+          if (Number(server.type) !== 2) {
+            return;
+          }
+
+          const decryptedServer = decrypt(server.cryServer);
+
+          const [host, database] = decryptedServer.split("|");
+
+          if (!host || !database) {
+            console.error(
+              "Follow Up Details encontró una configuración GACS inválida:",
+              {
+                key: server.key,
+              },
+            );
+
+            return;
+          }
+
+          const alreadyExists = tenantsGacs.some(
+            (tenant) => tenant.host === host && tenant.database === database,
+          );
+
+          if (alreadyExists) {
+            return;
+          }
+
+          tenantsGacs.push({
+            name: server.key,
+
+            host,
+
+            database,
+
+            username: "tepicsa",
+
+            password: "tepsa59$",
+          });
+        } catch (error) {
+          console.error(
+            "No fue posible preparar una fuente para Follow Up Details:",
+            {
+              key: server.key,
+
+              error,
+            },
+          );
+        }
+      });
+
+      if (tenantsGacs.length === 0) {
+        return res.status(404).json({
+          error:
+            "No se encontró una fuente GACS asociada con la máquina solicitada.",
+        });
+      }
+
+      const detailPromises = tenantsGacs.map(async (tenant) => {
+        const connection = await TenantConnection(tenant);
+
+        const pieces = await this.withTimeout(
+          this.getFollowUpInspectionDetailsACS(
+            connection,
+            machine,
+            startDate,
+            endDate,
+            shift,
+          ),
+          30000,
+        );
+
+        const result: FollowUpInspectionSourceResult = {
+          source: String(tenant.name),
+
+          pieces,
+        };
+        console.log("Resultado por fuente de Follow Up Details:", {
+          machine,
+          day,
+          shift,
+
+          source: tenant.name,
+
+          host: tenant.host,
+
+          database: tenant.database,
+
+          pieces: pieces.length,
+
+          firstLabel: pieces[0]?.prodlbl_no ?? null,
+        });
+        return result;
+      });
+
+      /*
+       * Si una fuente falla, se conservan los resultados
+       * obtenidos de las demás fuentes.
+       */
+      const detailResults = await Promise.allSettled(detailPromises);
+
+      const pieces: FollowUpInspectionPiece[] = [];
+
+      detailResults.forEach((result, index) => {
+        if (result.status === "rejected") {
+          console.error(
+            "Una fuente GACS de Follow Up Details no pudo consultarse:",
+            {
+              tenant: tenantsGacs[index]?.name,
+
+              host: tenantsGacs[index]?.host,
+
+              database: tenantsGacs[index]?.database,
+
+              reason: result.reason,
+            },
+          );
+
+          return;
+        }
+
+        result.value.pieces.forEach((rawPiece) => {
+          pieces.push(
+            this.normalizeInspectionPiece(rawPiece, result.value.source),
+          );
+        });
+      });
+
+      /*
+       * Orden cronológico de inspección.
+       */
+      pieces.sort((first, second) => {
+        const firstDate = new Date(first.insp_dt).getTime();
+
+        const secondDate = new Date(second.insp_dt).getTime();
+
+        if (Number.isNaN(firstDate) || Number.isNaN(secondDate)) {
+          return first.prodlbl_no.localeCompare(second.prodlbl_no);
+        }
+
+        return firstDate - secondDate;
+      });
+
+      const response: FollowUpInspectionDetailResponse = {
+        filters: {
+          fecha: `${year}-${String(month).padStart(2, "0")}-01`,
+
+          machine,
+
+          day,
+
+          shift,
+        },
+
+        operationalRange: {
+          startDate,
+
+          endDate,
+        },
+
+        expectedCount,
+
+        returnedCount: pieces.length,
+
+        generatedAt: new Date().toISOString(),
+
+        pieces,
+      };
+
+      console.log("Follow Up Details generado:", {
+        machine,
+
+        day,
+
+        shift,
+
+        expectedCount,
+
+        returnedCount: response.returnedCount,
+
+        sources: tenantsGacs.length,
+      });
+
+      return res.json(response);
+    } catch (error) {
+      console.error("No fue posible generar Follow Up Details:", error);
+
+      return res.status(500).json({
+        error:
+          error instanceof Error
+            ? error.message
+            : "No fue posible obtener el detalle de las piezas inspeccionadas.",
+      });
+    }
+  };
+
+  /*
    * Consulta producción de las bases GACS para Follow Up.
    *
    * Turno 1:
@@ -728,175 +1507,142 @@ export class ReportController {
      * 01:50 = 110
      */
 
-    /*
-     * PRUEBA TEMPORAL:
-     *
-     * Busca todas las piezas inspeccionadas de la línea 085
-     * dentro del mes seleccionado y muestra la etiqueta
-     * completa prodlbl_no.
-     *
-     * Eliminar este bloque después de terminar la validación.
-     */
-    const line085InspectionLabels = await sequelize.query<{
-      line_c: string;
-      prodlbl_no: string;
-      insp_dt: Date | string;
-      wrkproc_c: string;
-    }>(
-      `
-        SELECT
-            line_c,
-            prodlbl_no,
-            insp_dt,
-            wrkproc_c
-        FROM insp_res
-        WHERE
-            LTRIM(RTRIM(line_c)) LIKE :LINE
-            AND insp_dt >= :START
-            AND insp_dt < :ENDS
-            AND UPPER(
-                LTRIM(
-                    RTRIM(
-                        wrkproc_c
-                    )
-                )
-            ) = 'P2'
-        ORDER BY
-            insp_dt ASC
-        `,
-      {
-        replacements: {
-          LINE: "%085",
-          START: startDate,
-          ENDS: endDate,
-        },
-        type: QueryTypes.SELECT,
-        logging: false,
-      },
-    );
-
-    console.log("Prueba de etiquetas completas para la línea 085:", {
-      startDate,
-      endDate,
-      total: line085InspectionLabels.length,
-    });
-
-    console.table(line085InspectionLabels);
     const query = `
                 SELECT
-                    line_c,
-                    DAY,
-                    SHIFT,
-                    COUNT(*) AS PROD
-                FROM (
-                    SELECT
-                        line_c,
+            line_c,
+            SHORTPART,
+            DAY,
+            SHIFT,
+            COUNT(*) AS PROD
+        FROM (
+            SELECT
+                line_c,
 
-                        DATEPART(
-                            DAY,
-                            CASE
-                                WHEN
-                                    (
-                                        DATEPART(
-                                            HOUR,
-                                            insp_dt
-                                        ) * 60
-                                    ) +
-                                    DATEPART(
-                                        MINUTE,
-                                        insp_dt
-                                    ) < 411
-                                THEN
-                                    DATEADD(
-                                        DAY,
-                                        -1,
-                                        insp_dt
-                                    )
-                                ELSE
+                UPPER(
+                    LTRIM(
+                        RTRIM(
+                            SUBSTRING(
+                                prodlbl_no,
+                                5,
+                                4
+                            )
+                        )
+                    )
+                ) AS SHORTPART,
+
+                DATEPART(
+                    DAY,
+                    CASE
+                        WHEN
+                            (
+                                DATEPART(
+                                    HOUR,
                                     insp_dt
-                            END
-                        ) AS DAY,
+                                ) * 60
+                            ) +
+                            DATEPART(
+                                MINUTE,
+                                insp_dt
+                            ) < 411
+                        THEN
+                            DATEADD(
+                                DAY,
+                                -1,
+                                insp_dt
+                            )
+                        ELSE
+                            insp_dt
+                    END
+                ) AS DAY,
 
-                        CASE
-                            WHEN
-                                (
-                                    (
-                                        DATEPART(
-                                            HOUR,
-                                            insp_dt
-                                        ) * 60
-                                    ) +
-                                    DATEPART(
-                                        MINUTE,
-                                        insp_dt
-                                    )
-                                ) >= 411
-                                AND
-                                (
-                                    (
-                                        DATEPART(
-                                            HOUR,
-                                            insp_dt
-                                        ) * 60
-                                    ) +
-                                    DATEPART(
-                                        MINUTE,
-                                        insp_dt
-                                    )
-                                ) < 1011
-                            THEN 1
+                CASE
+                    WHEN
+                        (
+                            (
+                                DATEPART(
+                                    HOUR,
+                                    insp_dt
+                                ) * 60
+                            ) +
+                            DATEPART(
+                                MINUTE,
+                                insp_dt
+                            )
+                        ) >= 411
+                        AND
+                        (
+                            (
+                                DATEPART(
+                                    HOUR,
+                                    insp_dt
+                                ) * 60
+                            ) +
+                            DATEPART(
+                                MINUTE,
+                                insp_dt
+                            )
+                        ) < 1011
+                    THEN 1
 
-                            WHEN
-                                (
-                                    (
-                                        DATEPART(
-                                            HOUR,
-                                            insp_dt
-                                        ) * 60
-                                    ) +
-                                    DATEPART(
-                                        MINUTE,
-                                        insp_dt
-                                    )
-                                ) >= 1011
-                                OR
-                                (
-                                    (
-                                        DATEPART(
-                                            HOUR,
-                                            insp_dt
-                                        ) * 60
-                                    ) +
-                                    DATEPART(
-                                        MINUTE,
-                                        insp_dt
-                                    )
-                                ) < 110
-                            THEN 2
+                    WHEN
+                        (
+                            (
+                                DATEPART(
+                                    HOUR,
+                                    insp_dt
+                                ) * 60
+                            ) +
+                            DATEPART(
+                                MINUTE,
+                                insp_dt
+                            )
+                        ) >= 1011
+                        OR
+                        (
+                            (
+                                DATEPART(
+                                    HOUR,
+                                    insp_dt
+                                ) * 60
+                            ) +
+                            DATEPART(
+                                MINUTE,
+                                insp_dt
+                            )
+                        ) < 110
+                    THEN 2
 
-                            ELSE 3
-                        END AS SHIFT
-                    FROM
-                        insp_res
-                    WHERE
-                        insp_dt >=
-                            :START
-                        AND insp_dt <
-                            :ENDS
-                        AND wrkproc_c =
-                            'P2'
-                ) AS FollowUpProduction
-                WHERE
-                    DAY > 0
-                GROUP BY
-                    line_c,
-                    DAY,
-                    SHIFT
-                ORDER BY
-                    line_c,
-                    DAY,
-                    SHIFT
-            `;
+                    ELSE 3
+                END AS SHIFT
+            FROM
+                insp_res
+            WHERE
+                insp_dt >=
+                    :START
+                AND insp_dt <
+                    :ENDS
+                AND UPPER(
+                    LTRIM(
+                        RTRIM(
+                            wrkproc_c
+                        )
+                    )
+                ) =
+                    'P2'
+        ) AS FollowUpProduction
+        WHERE
+            DAY > 0
+        GROUP BY
+            line_c,
+            SHORTPART,
+            DAY,
+            SHIFT
+        ORDER BY
+            line_c,
+            SHORTPART,
+            DAY,
+            SHIFT
+    `;
 
     return sequelize.query<FollowUpProductionRow>(query, {
       replacements: {
@@ -907,7 +1653,209 @@ export class ReportController {
       logging: false,
     });
   };
+  /*
+   * Obtiene las piezas individuales de una máquina dentro
+   * de un día operativo y, opcionalmente, de un turno.
+   */
+  static getFollowUpInspectionDetailsACS = async (
+    sequelize: Sequelize,
+    machine: string,
+    startDate: string,
+    endDate: string,
+    shift: 1 | 2 | 3 | null,
+  ): Promise<FollowUpInspectionRawRow[]> => {
+    const query = `
+        SELECT
+            Detail.prodlbl_no,
+            Detail.wrkproc_c,
+            Detail.insp_dt,
+            Detail.caselbl_no,
+            Detail.case_qty,
+            Detail.stkin_dt,
+            Detail.prod_section_c,
+            Detail.insp_section_c,
+            Detail.sub_section_c,
+            Detail.line_c,
+            Detail.group_c,
+            Detail.shift,
+            Detail.shift_st_dt,
+            Detail.inspatrn_c,
+            Detail.worker_c1,
+            Detail.worker_c2,
+            Detail.worker_c3,
+            Detail.crct_brd_no,
+            Detail.product_no,
+            Detail.cusdesch_c1,
+            Detail.cusdesch_c2,
+            Detail.intdesch_c,
+            Detail.dlvy_note_no,
+            Detail.cust_c,
+            Detail.carmdl_c,
+            Detail.rslt_flg,
+            Detail.action_tp,
+            Detail.stkin_tp,
+            Detail.prod_cat,
+            Detail.recv_reinsp_tp,
+            Detail.old_prodlbl_no,
+            Detail.std_prod_ref,
+            Detail.lot_no,
+            Detail.USER_ID,
+            Detail.trml_nm,
+            Detail.ent_dt,
+            Detail.upd_dt,
+            Detail.worker_c4,
+            Detail.worker_c5,
+            Detail.worker_c6,
+            Detail.worker_c7,
+            Detail.worker_c8,
+            Detail.ProdID_Sd_S,
+            Detail.ProdID_Sd_L,
+            Detail.ProdID_Sd_R,
+            Detail.qasending_flg,
+            Detail.QRlbl_no,
+            Detail.Prodlblserial,
+            Detail.Caselblserial,
+            Detail.operationalDay,
+            Detail.operationalShift
+        FROM (
+            SELECT
+                R.*,
 
+                DATEPART(
+                    DAY,
+                    CASE
+                        WHEN
+                            (
+                                DATEPART(
+                                    HOUR,
+                                    R.insp_dt
+                                ) * 60
+                            ) +
+                            DATEPART(
+                                MINUTE,
+                                R.insp_dt
+                            ) < 411
+                        THEN
+                            DATEADD(
+                                DAY,
+                                -1,
+                                R.insp_dt
+                            )
+                        ELSE
+                            R.insp_dt
+                    END
+                ) AS operationalDay,
+
+                CASE
+                    WHEN
+                        (
+                            (
+                                DATEPART(
+                                    HOUR,
+                                    R.insp_dt
+                                ) * 60
+                            ) +
+                            DATEPART(
+                                MINUTE,
+                                R.insp_dt
+                            )
+                        ) >= 411
+                        AND
+                        (
+                            (
+                                DATEPART(
+                                    HOUR,
+                                    R.insp_dt
+                                ) * 60
+                            ) +
+                            DATEPART(
+                                MINUTE,
+                                R.insp_dt
+                            )
+                        ) < 1011
+                    THEN 1
+
+                    WHEN
+                        (
+                            (
+                                DATEPART(
+                                    HOUR,
+                                    R.insp_dt
+                                ) * 60
+                            ) +
+                            DATEPART(
+                                MINUTE,
+                                R.insp_dt
+                            )
+                        ) >= 1011
+                        OR
+                        (
+                            (
+                                DATEPART(
+                                    HOUR,
+                                    R.insp_dt
+                                ) * 60
+                            ) +
+                            DATEPART(
+                                MINUTE,
+                                R.insp_dt
+                            )
+                        ) < 110
+                    THEN 2
+
+                    ELSE 3
+                END AS operationalShift
+            FROM
+                insp_res R
+            WHERE
+                R.insp_dt >=
+                    :START
+                AND R.insp_dt <
+                    :ENDS
+                AND UPPER(
+                    LTRIM(
+                        RTRIM(
+                            R.line_c
+                        )
+                    )
+                ) =
+                    :MACHINE
+                AND UPPER(
+                    LTRIM(
+                        RTRIM(
+                            R.wrkproc_c
+                        )
+                    )
+                ) =
+                    'P2'
+        ) AS Detail
+        WHERE
+            (
+                :SHIFT IS NULL
+                OR Detail.operationalShift =
+                    :SHIFT
+            )
+        ORDER BY
+            Detail.insp_dt ASC,
+            Detail.prodlbl_no ASC
+    `;
+
+    return sequelize.query<FollowUpInspectionRawRow>(query, {
+      replacements: {
+        START: startDate,
+
+        ENDS: endDate,
+
+        MACHINE: machine,
+
+        SHIFT: shift,
+      },
+
+      type: QueryTypes.SELECT,
+
+      logging: false,
+    });
+  };
   /*
    * REPORTE DE PRODUCCIÓN EXISTENTE
    *

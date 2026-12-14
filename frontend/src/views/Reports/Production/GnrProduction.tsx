@@ -22,6 +22,7 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
+import CompareArrowsRoundedIcon from "@mui/icons-material/CompareArrowsRounded";
 
 import type {
   FollowUpLine,
@@ -53,6 +54,10 @@ const normalizeSearchText = (value: unknown): string => {
  * Ejemplo:
  *
  * 15420 -> 15,420
+ *
+ * También conserva el signo para las diferencias:
+ *
+ * -120 -> -120
  */
 const formatNumber = (value: unknown): string => {
   const numericValue = Number(value ?? 0);
@@ -102,6 +107,49 @@ const getAdherenceClasses = (adherence: number): string => {
   }
 
   return ["border-amber-200", "bg-amber-50", "text-amber-700"].join(" ");
+};
+
+/*
+ * Determina los colores del recuadro de diferencia.
+ *
+ * La diferencia se calcula como:
+ *
+ * producidas - planeadas
+ *
+ * Positivo:
+ * se produjeron más piezas de las planeadas.
+ *
+ * Negativo:
+ * existe producción faltante respecto a la planeación.
+ *
+ * Cero:
+ * la producción coincide exactamente con la planeación.
+ */
+const getDifferenceCardClasses = (difference: number): string => {
+  if (difference > 0) {
+    return ["border-green-200", "bg-green-50", "text-green-700"].join(" ");
+  }
+
+  if (difference < 0) {
+    return ["border-red-200", "bg-red-50", "text-red-700"].join(" ");
+  }
+
+  return ["border-gray-200", "bg-gray-50", "text-gray-700"].join(" ");
+};
+
+/*
+ * Determina el color principal del valor de diferencia.
+ */
+const getDifferenceValueClass = (difference: number): string => {
+  if (difference > 0) {
+    return "text-green-700";
+  }
+
+  if (difference < 0) {
+    return "text-red-700";
+  }
+
+  return "text-gray-900";
 };
 
 /*
@@ -317,13 +365,42 @@ export const GnrProduction = () => {
       0,
     );
 
-    const progress = planned > 0 ? (produced / planned) * 100 : 0;
+    /*
+     * Diferencia:
+     *
+     * Positiva:
+     * se produjo más de lo planeado.
+     *
+     * Negativa:
+     * todavía falta producción para alcanzar el plan.
+     */
+    const difference = produced - planned;
+
+    /*
+     * Avance sin límite.
+     *
+     * Se calcula primero para conservar la fórmula original.
+     */
+    const rawProgress = planned > 0 ? (produced / planned) * 100 : 0;
+
+    /*
+     * El avance visual y numérico se limita a 100%.
+     *
+     * Ejemplo:
+     *
+     * Producidas: 1,050
+     * Planeadas: 1,000
+     * Avance real: 105%
+     * Avance mostrado: 100%
+     */
+    const cappedProgress = Math.min(Math.max(rawProgress, 0), 100);
 
     return {
       produced,
       planned,
+      difference,
 
-      progress: Number(progress.toFixed(1)),
+      progress: Number(cappedProgress.toFixed(1)),
     };
   }, [filteredLines]);
 
@@ -692,7 +769,7 @@ export const GnrProduction = () => {
         {/*
          * RESUMEN DE LAS LÍNEAS FILTRADAS
          */}
-        <section className="grid shrink-0 gap-3 sm:grid-cols-3">
+        <section className="grid shrink-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
@@ -731,8 +808,52 @@ export const GnrProduction = () => {
                 </p>
               </div>
 
-              <div className="rounded-xl bg-blue-100 p-2 text-blue-700">
+              <div className="rounded-xl bg-violet-50 p-2 text-violet-700">
                 <ScheduleIcon />
+              </div>
+            </div>
+          </div>
+
+          {/*
+           * DIFERENCIA
+           *
+           * Se calcula como:
+           *
+           * producidas - planeadas
+           */}
+          <div className="rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                  Diferencia
+                </p>
+
+                <p
+                  className={[
+                    "mt-1",
+                    "text-2xl",
+                    "font-bold",
+                    getDifferenceValueClass(summary.difference),
+                  ].join(" ")}
+                >
+                  {summary.difference > 0 ? "+" : ""}
+                  {formatNumber(summary.difference)}
+
+                  <span className="ml-1 text-sm font-medium text-gray-500">
+                    pzas
+                  </span>
+                </p>
+              </div>
+
+              <div
+                className={[
+                  "rounded-xl",
+                  "border",
+                  "p-2",
+                  getDifferenceCardClasses(summary.difference),
+                ].join(" ")}
+              >
+                <CompareArrowsRoundedIcon />
               </div>
             </div>
           </div>
@@ -754,7 +875,7 @@ export const GnrProduction = () => {
                       summary.progress,
                     )}`}
                     style={{
-                      width: `${Math.min(summary.progress, 100)}%`,
+                      width: `${summary.progress}%`,
                     }}
                   />
                 </div>
@@ -956,6 +1077,7 @@ export const GnrProduction = () => {
           </div>
         </section>
       </div>
+
       <FollowUpModal
         open={selectedLine !== null}
         line={selectedLine}

@@ -1,55 +1,49 @@
-import {
-    Router
-} from "express"
+import { Router } from "express";
 
-import {
-    autenticate
-} from "../Middlewares/params/auth"
+import { autenticate } from "../Middlewares/params/auth";
 
-import {
-    ReportController
-} from "../Controllers/ReportController"
+import { ReportController } from "../Controllers/ReportController";
 
-const router =
-    Router()
+const router = Router();
 
-router.get(
-    "/production",
-    autenticate,
-    ReportController.Report
-)
+router.get("/production", autenticate, ReportController.Report);
+
+/*
+ * Devuelve la información consolidada para Follow Up:
+ *
+ * - Producción mensual.
+ * - Planeación mensual.
+ * - Producción y planeación diaria por turno.
+ */
+router.get("/follow-up", autenticate, ReportController.FollowUp);
 
 /*
  * NUEVA RUTA:
  *
- * Devuelve la información consolidada para Follow Up:
+ * Devuelve las piezas individuales que conforman un total
+ * de producción mostrado en una gráfica o tabla.
  *
- * - Producción mensual por línea.
- * - Planeación mensual por línea.
- * - Producción diaria por turno.
- * - Totales de los turnos 1, 2 y 3.
+ * Ejemplo general:
  *
- * Se crea como una ruta independiente para evitar modificar
- * el comportamiento actual de /report/production.
+ * GET /api/report/follow-up/details
+ *     ?fecha=2026-12-01
+ *     &machine=085
+ *     &day=1
+ *     &expectedCount=400
  *
- * Ejemplo:
+ * Ejemplo por turno:
  *
- * GET /api/report/follow-up?fecha=2026-12-07
+ * GET /api/report/follow-up/details
+ *     ?fecha=2026-12-01
+ *     &machine=085
+ *     &day=1
+ *     &shift=1
+ *     &expectedCount=250
  */
-router.get(
-    "/follow-up",
-    autenticate,
-    ReportController.FollowUp
-)
+router.get("/follow-up/details", autenticate, ReportController.FollowUpDetails);
 
-router.get(
-    "/IPD",
-    ReportController.IPD
-)
+router.get("/IPD", ReportController.IPD);
 
-router.get(
-    "/IPD/:Plantid",
-    ReportController.IPDByPlant
-)
+router.get("/IPD/:Plantid", ReportController.IPDByPlant);
 
-export default router
+export default router;

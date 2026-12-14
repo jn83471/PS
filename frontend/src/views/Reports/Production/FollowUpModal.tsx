@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
@@ -7,28 +7,17 @@ import Tooltip from "@mui/material/Tooltip";
 
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 
-/*
- * Highcharts debe importarse como instancia predeterminada.
- *
- * El wrapper utiliza internamente:
- *
- * highcharts[constructorType](...)
- *
- * Con "import * as Highcharts", Vite puede entregar el objeto
- * completo del módulo y no la instancia que contiene chart().
- */
 import Highcharts from "highcharts";
 
-/*
- * En la versión instalada del wrapper, la exportación nombrada
- * se resuelve correctamente como componente React.
- */
 import { HighchartsReact } from "highcharts-react-official";
 
 import type {
   FollowUpDailyProduction,
   FollowUpLine,
+  GetFollowUpDetailsParameters,
 } from "../../../types/FollowUpTypes";
+
+import { FollowUpInspectionModal } from "./FollowUpInspectionModal";
 
 type FollowUpModalProps = {
   open: boolean;
@@ -38,6 +27,12 @@ type FollowUpModalProps = {
   month: string;
 
   onClose: () => void;
+};
+
+type ProducedDetailSelection = {
+  parameters: GetFollowUpDetailsParameters;
+
+  sectionTitle: string;
 };
 
 type ChartSectionProps = {
@@ -50,10 +45,23 @@ type ChartSectionProps = {
   producedValues: number[];
 
   plannedValues: number[];
+
+  /*
+   * Si no se proporciona un turno, la sección representa
+   * el total general del día operativo.
+   */
+  shift?: 1 | 2 | 3;
+
+  onProducedClick: (
+    day: number,
+    produced: number,
+    shift: 1 | 2 | 3 | undefined,
+    sectionTitle: string,
+  ) => void;
 };
 
 type ShiftChartInformation = {
-  shift: number;
+  shift: 1 | 2 | 3;
 
   title: string;
 
@@ -63,6 +71,8 @@ type ShiftChartInformation = {
 
   planned: number[];
 };
+
+const PLANNED_COLOR = "#7c3aed";
 
 const formatNumber = (value: unknown): string => {
   const numericValue = Number(value ?? 0);
@@ -107,11 +117,9 @@ const getDifferenceClasses = (value: number): string => {
 /*
  * Muestra una gráfica combinada y su tabla diaria.
  *
- * Producción:
- * columnas azules en el eje Y izquierdo.
- *
- * Planeación:
- * línea roja en el eje Y derecho.
+ * Las columnas azules y las celdas de la fila
+ * "Producidas" permiten abrir el detalle de las piezas
+ * que conforman el total seleccionado.
  */
 const ChartSection = ({
   title,
@@ -119,6 +127,8 @@ const ChartSection = ({
   daily,
   producedValues,
   plannedValues,
+  shift,
+  onProducedClick,
 }: ChartSectionProps) => {
   const categories = useMemo(
     () => daily.map((item) => String(item.day)),
@@ -170,10 +180,6 @@ const ChartSection = ({
 
         spacingLeft: 20,
 
-        /*
-         * Permite ajustar la gráfica cuando la modal
-         * cambia de tamaño.
-         */
         reflow: true,
       },
 
@@ -185,10 +191,6 @@ const ChartSection = ({
         enabled: false,
       },
 
-      /*
-       * No requiere cargar el módulo exporting porque
-       * el botón permanece deshabilitado.
-       */
       exporting: {
         enabled: false,
       },
@@ -220,12 +222,6 @@ const ChartSection = ({
           },
         },
 
-        /*
-         * Highcharts 13 espera un arreglo de ángulos.
-         *
-         * Un arreglo vacío desactiva la rotación
-         * automática sin producir error de TypeScript.
-         */
         labels: {
           autoRotation: [],
 
@@ -285,7 +281,7 @@ const ChartSection = ({
             text: "Piezas planeadas",
 
             style: {
-              color: "#dc2626",
+              color: PLANNED_COLOR,
 
               fontWeight: "600",
             },
@@ -293,7 +289,7 @@ const ChartSection = ({
 
           labels: {
             style: {
-              color: "#dc2626",
+              color: PLANNED_COLOR,
             },
           },
 
@@ -338,6 +334,30 @@ const ChartSection = ({
           groupPadding: 0.08,
 
           maxPointWidth: 28,
+
+          cursor: "pointer",
+
+          point: {
+            events: {
+              click: function () {
+                const index = this.index;
+
+                const day = daily[index]?.day;
+
+                const produced = normalizedProducedValues[index] ?? 0;
+
+                /*
+                 * Los valores cero no abren el detalle
+                 * porque no existen piezas que consultar.
+                 */
+                if (!day || produced <= 0) {
+                  return;
+                }
+
+                onProducedClick(day, produced, shift, title);
+              },
+            },
+          },
         },
 
         line: {
@@ -350,7 +370,7 @@ const ChartSection = ({
 
             lineWidth: 1,
 
-            lineColor: "#dc2626",
+            lineColor: PLANNED_COLOR,
 
             fillColor: "#ffffff",
           },
@@ -381,7 +401,7 @@ const ChartSection = ({
 
           yAxis: 0,
 
-          color: "#dc2626",
+          color: PLANNED_COLOR,
 
           zIndex: 3,
 
@@ -389,7 +409,15 @@ const ChartSection = ({
         },
       ],
     }),
-    [categories, normalizedProducedValues, normalizedPlannedValues],
+    [
+      categories,
+      daily,
+      normalizedProducedValues,
+      normalizedPlannedValues,
+      onProducedClick,
+      shift,
+      title,
+    ],
   );
 
   return (
@@ -400,11 +428,6 @@ const ChartSection = ({
         <p className="mt-1 text-xs text-gray-500">{subtitle}</p>
       </div>
 
-      {/*
-       * El ancho y la altura explícitos garantizan que
-       * Highcharts encuentre espacio para dibujar dentro
-       * del Dialog de Material UI.
-       */}
       <div className="h-[380px] w-full px-3 py-4 sm:px-5">
         <HighchartsReact
           highcharts={Highcharts}
@@ -420,18 +443,39 @@ const ChartSection = ({
         />
       </div>
 
-      <div className="overflow-x-auto border-t border-gray-200">
-        <table className="min-w-max border-collapse text-center text-xs">
+      {/*
+       * La tabla utiliza todo el ancho disponible y reparte
+       * uniformemente el espacio restante entre los días.
+       *
+       * El primer encabezado conserva un ancho fijo para los
+       * nombres Producidas, Planeadas y Diferencia.
+       *
+       * Los encabezados diarios muestran únicamente el número,
+       * en lugar de "Día 1", para aprovechar mejor el espacio.
+       */}
+      <div className="w-full overflow-hidden border-t border-gray-200">
+        <table className="w-full table-fixed border-collapse text-center text-[9px] leading-tight">
+          <colgroup>
+            <col className="w-[92px]" />
+
+            {daily.map((item) => (
+              <col key={`column-day-${item.day}`} />
+            ))}
+          </colgroup>
+
           <thead>
             <tr className="bg-gray-50">
-              <th className="sticky left-0 z-10 min-w-32 border-b border-r border-gray-200 bg-gray-50 px-3 py-2 text-left font-bold text-gray-700"></th>
+              <th className="border-b border-r border-gray-200 bg-gray-50 px-1.5 py-1.5 text-left text-[10px] font-bold text-gray-700">
+              
+              </th>
 
               {daily.map((item) => (
                 <th
                   key={item.day}
-                  className="min-w-16 border-b border-r border-gray-200 px-2 py-2 font-bold text-gray-600"
+                  className="overflow-hidden border-b border-r border-gray-200 px-0.5 py-1.5 font-bold text-gray-600"
+                  title={`Día ${item.day}`}
                 >
-                  Día {item.day}
+                  {item.day}
                 </th>
               ))}
             </tr>
@@ -439,37 +483,93 @@ const ChartSection = ({
 
           <tbody>
             <tr>
-              <th className="sticky left-0 z-10 border-b border-r border-gray-200 bg-blue-50 px-3 py-2 text-left font-bold text-blue-800">
+              <th className="border-b border-r border-gray-200 bg-blue-50 px-1.5 py-1.5 text-left text-[10px] font-bold text-blue-800">
                 Producidas
               </th>
 
-              {normalizedProducedValues.map((value, index) => (
-                <td
-                  key={`produced-${daily[index]?.day ?? index}`}
-                  className="border-b border-r border-gray-200 bg-blue-50/40 px-2 py-2 font-semibold text-blue-800"
-                >
-                  {formatNumber(value)}
-                </td>
-              ))}
+              {normalizedProducedValues.map((value, index) => {
+                const day = daily[index]?.day;
+
+                const hasProduction = value > 0 && day !== undefined;
+
+                return (
+                  <td
+                    key={`produced-${day ?? index}`}
+                    className="overflow-hidden border-b border-r border-gray-200 bg-blue-50/40 p-0 font-semibold text-blue-800"
+                  >
+                    <button
+                      type="button"
+                      disabled={!hasProduction}
+                      onClick={() => {
+                        if (!hasProduction || day === undefined) {
+                          return;
+                        }
+
+                        onProducedClick(day, value, shift, title);
+                      }}
+                      title={
+                        hasProduction
+                          ? `Consultar ${formatNumber(
+                              value,
+                            )} piezas producidas del día ${day}`
+                          : "No hay piezas producidas"
+                      }
+                      aria-label={
+                        hasProduction
+                          ? `Consultar ${formatNumber(
+                              value,
+                            )} piezas producidas del día ${day}`
+                          : `Día ${day}: sin piezas producidas`
+                      }
+                      className={[
+                        "block",
+                        "w-full",
+                        "overflow-hidden",
+                        "px-0.5",
+                        "py-1.5",
+                        "text-center",
+                        "text-[9px]",
+                        "font-semibold",
+                        "leading-tight",
+                        "transition-colors",
+                        "focus:outline-none",
+                        "focus:ring-2",
+                        "focus:ring-inset",
+                        "focus:ring-blue-500",
+                        hasProduction
+                          ? "cursor-pointer hover:bg-blue-100 hover:text-blue-900"
+                          : "cursor-default text-blue-800",
+                      ].join(" ")}
+                    >
+                      <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
+                        {formatNumber(value)}
+                      </span>
+                    </button>
+                  </td>
+                );
+              })}
             </tr>
 
             <tr>
-              <th className="sticky left-0 z-10 border-b border-r border-gray-200 bg-red-50 px-3 py-2 text-left font-bold text-red-800">
+              <th className="border-b border-r border-violet-200 bg-violet-50 px-1.5 py-1.5 text-left text-[10px] font-bold text-violet-800">
                 Planeadas
               </th>
 
               {normalizedPlannedValues.map((value, index) => (
                 <td
                   key={`planned-${daily[index]?.day ?? index}`}
-                  className="border-b border-r border-gray-200 bg-red-50/40 px-2 py-2 font-semibold text-red-800"
+                  className="overflow-hidden border-b border-r border-violet-200 bg-violet-50/50 px-0.5 py-1.5 font-semibold text-violet-800"
+                  title={formatNumber(value)}
                 >
-                  {formatNumber(value)}
+                  <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
+                    {formatNumber(value)}
+                  </span>
                 </td>
               ))}
             </tr>
 
             <tr>
-              <th className="sticky left-0 z-10 border-r border-gray-200 bg-gray-100 px-3 py-2 text-left font-bold text-gray-800">
+              <th className="border-r border-gray-200 bg-gray-100 px-1.5 py-1.5 text-left text-[10px] font-bold text-gray-800">
                 Diferencia
               </th>
 
@@ -477,15 +577,19 @@ const ChartSection = ({
                 <td
                   key={`difference-${daily[index]?.day ?? index}`}
                   className={[
+                    "overflow-hidden",
                     "border-r",
                     "border-gray-200",
-                    "px-2",
-                    "py-2",
+                    "px-0.5",
+                    "py-1.5",
                     "font-bold",
                     getDifferenceClasses(value),
                   ].join(" ")}
+                  title={formatNumber(value)}
                 >
-                  {formatNumber(value)}
+                  <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
+                    {formatNumber(value)}
+                  </span>
                 </td>
               ))}
             </tr>
@@ -502,6 +606,14 @@ export const FollowUpModal = ({
   month,
   onClose,
 }: FollowUpModalProps) => {
+  /*
+   * Parámetros utilizados para abrir la segunda modal.
+   *
+   * null significa que no existe un detalle seleccionado.
+   */
+  const [detailSelection, setDetailSelection] =
+    useState<ProducedDetailSelection | null>(null);
+
   const visibleShifts = useMemo<ShiftChartInformation[]>(() => {
     if (!line) {
       return [];
@@ -546,9 +658,9 @@ export const FollowUpModal = ({
     ];
 
     return shifts.filter(
-      (shift) =>
-        shift.produced.some((value) => value !== 0) ||
-        shift.planned.some((value) => value !== 0),
+      (shiftInformation) =>
+        shiftInformation.produced.some((value) => value !== 0) ||
+        shiftInformation.planned.some((value) => value !== 0),
     );
   }, [line]);
 
@@ -562,6 +674,60 @@ export const FollowUpModal = ({
     [line],
   );
 
+  const handleProducedClick = (
+    day: number,
+    produced: number,
+    shift: 1 | 2 | 3 | undefined,
+    sectionTitle: string,
+  ) => {
+    if (!line || produced <= 0 || month === "") {
+      return;
+    }
+
+    /*
+     * month llega con formato YYYY-MM.
+     *
+     * El endpoint necesita una fecha completa, pero
+     * únicamente utiliza el año y el mes.
+     */
+    const fecha = `${month}-01`;
+
+    setDetailSelection({
+      parameters: {
+        fecha,
+
+        machine: line.machine,
+
+        day,
+
+        /*
+         * Cuando shift es undefined, Axios no agrega
+         * el parámetro y el backend devuelve los tres
+         * turnos del día operativo.
+         */
+        shift,
+
+        expectedCount: produced,
+      },
+
+      sectionTitle,
+    });
+  };
+
+  const handleCloseDetail = () => {
+    setDetailSelection(null);
+  };
+
+  const handleCloseFollowUp = () => {
+    /*
+     * También se cierra cualquier detalle que pudiera
+     * permanecer seleccionado.
+     */
+    setDetailSelection(null);
+
+    onClose();
+  };
+
   if (!line) {
     return null;
   }
@@ -570,123 +736,150 @@ export const FollowUpModal = ({
     line.programs.length > 0 ? line.programs.join(", ") : "Sin Program";
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      fullWidth
-      maxWidth={false}
-      slotProps={{
-        paper: {
-          sx: {
-            width: "min(96vw, 1500px)",
+    <>
+      <Dialog
+        open={open}
+        onClose={handleCloseFollowUp}
+        fullWidth
+        maxWidth={false}
+        slotProps={{
+          paper: {
+            sx: {
+              /*
+               * Se amplía la modal para que las tablas de hasta
+               * 31 días tengan el mayor ancho posible.
+               */
+              width: "min(99vw, 1800px)",
 
-            maxWidth: "1500px",
+              maxWidth: "1800px",
 
-            height: "92vh",
+              height: "95vh",
 
-            maxHeight: "92vh",
+              maxHeight: "95vh",
 
-            borderRadius: "18px",
+              borderRadius: "18px",
 
-            overflow: "hidden",
+              overflow: "hidden",
+            },
           },
-        },
-      }}
-    >
-      <div className="flex items-start justify-between border-b border-gray-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-            Follow Up de línea
-          </p>
-
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h2 className="text-2xl font-black text-gray-900">
-              {line.machine}
-            </h2>
-
-            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-              {formatMonth(month)}
-            </span>
-          </div>
-
-          <p className="mt-1 text-sm font-semibold text-gray-700">
-            {line.lineName || "Sin nombre de línea"}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            {line.plantName}
-            {" • "}
-            {programs}
-          </p>
-        </div>
-
-        <Tooltip title="Cerrar">
-          <IconButton type="button" aria-label="Cerrar modal" onClick={onClose}>
-            <CloseRoundedIcon />
-          </IconButton>
-        </Tooltip>
-      </div>
-
-      <DialogContent
-        sx={{
-          padding: 0,
-
-          backgroundColor: "#f3f4f6",
         }}
       >
-        <div className="space-y-4 p-4 sm:p-5">
-          <section className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                Producidas
-              </p>
+        <div className="flex items-start justify-between border-b border-gray-200 bg-white px-5 py-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Follow Up de línea
+            </p>
 
-              <p className="mt-1 text-2xl font-black text-blue-700">
-                {formatNumber(line.produced)}
-              </p>
+            <div className="mt-1 flex flex-wrap items-center gap-3">
+              <h2 className="text-2xl font-black text-gray-900">
+                {line.machine}
+              </h2>
+
+              <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+                {formatMonth(month)}
+              </span>
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                Planeadas
-              </p>
+            <p className="mt-1 text-sm font-semibold text-gray-700">
+              {line.lineName || "Sin nombre de línea"}
+            </p>
 
-              <p className="mt-1 text-2xl font-black text-red-700">
-                {formatNumber(line.planned)}
-              </p>
-            </div>
+            <p className="mt-1 text-xs text-gray-500">
+              {line.plantName}
+              {" • "}
+              {programs}
+            </p>
+          </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                Adherencia
-              </p>
-
-              <p className="mt-1 text-2xl font-black text-gray-900">
-                {line.adherence}%
-              </p>
-            </div>
-          </section>
-
-          <ChartSection
-            title="Producción total"
-            subtitle="Comparación diaria de producción total contra planeación total."
-            daily={line.daily}
-            producedValues={generalProduced}
-            plannedValues={generalPlanned}
-          />
-
-          {visibleShifts.map((shift) => (
-            <ChartSection
-              key={shift.shift}
-              title={shift.title}
-              subtitle={`Horario operativo: ${shift.schedule}. La producción posterior a medianoche pertenece al día en que inició el turno.`}
-              daily={line.daily}
-              producedValues={shift.produced}
-              plannedValues={shift.planned}
-            />
-          ))}
+          <Tooltip title="Cerrar">
+            <IconButton
+              type="button"
+              aria-label="Cerrar modal"
+              onClick={handleCloseFollowUp}
+            >
+              <CloseRoundedIcon />
+            </IconButton>
+          </Tooltip>
         </div>
-      </DialogContent>
-    </Dialog>
+
+        <DialogContent
+          sx={{
+            padding: 0,
+
+            backgroundColor: "#f3f4f6",
+          }}
+        >
+          <div className="space-y-4 p-3 sm:p-4">
+            <section className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                  Producidas
+                </p>
+
+                <p className="mt-1 text-2xl font-black text-blue-700">
+                  {formatNumber(line.produced)}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-violet-200 bg-white p-4 shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                  Planeadas
+                </p>
+
+                <p className="mt-1 text-2xl font-black text-violet-700">
+                  {formatNumber(line.planned)}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                  Adherencia
+                </p>
+
+                <p className="mt-1 text-2xl font-black text-gray-900">
+                  {line.adherence}%
+                </p>
+              </div>
+            </section>
+
+            <ChartSection
+              title="Producción total"
+              subtitle="Comparación diaria de producción total contra planeación total."
+              daily={line.daily}
+              producedValues={generalProduced}
+              plannedValues={generalPlanned}
+              onProducedClick={handleProducedClick}
+            />
+
+            {visibleShifts.map((shiftInformation) => (
+              <ChartSection
+                key={shiftInformation.shift}
+                title={shiftInformation.title}
+                subtitle={`Horario operativo: ${shiftInformation.schedule}. La producción posterior a medianoche pertenece al día en que inició el turno.`}
+                daily={line.daily}
+                producedValues={shiftInformation.produced}
+                plannedValues={shiftInformation.planned}
+                shift={shiftInformation.shift}
+                onProducedClick={handleProducedClick}
+              />
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <FollowUpInspectionModal
+        open={detailSelection !== null}
+        parameters={detailSelection?.parameters ?? null}
+        lineName={
+          detailSelection
+            ? `${line.lineName || "Sin nombre de línea"} • ${
+                detailSelection.sectionTitle
+              }`
+            : line.lineName
+        }
+        plantName={line.plantName}
+        onClose={handleCloseDetail}
+      />
+    </>
   );
 };
