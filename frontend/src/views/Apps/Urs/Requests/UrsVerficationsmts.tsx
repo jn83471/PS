@@ -97,7 +97,7 @@ const column = useMemo(
       return cols
     }, [TimeZone, detailsId.id]);
 
-  const { mutate } = useMutation({
+  const { mutate,isPending } = useMutation({
     mutationFn: SecondVerify,
     onError: (error) => {
       toast.error(error.message)
@@ -278,7 +278,7 @@ const column = useMemo(
 
         </section>
         {/*cambiar*/}
-        {detailsId.id != 0 && <UrsModalDetails save={HandleSecondVeryfyFolio} url="verificationssmts" refetch={refetch} id={detailsId.id} setId={setDetailsId} />}
+        {detailsId.id != 0 && <UrsModalDetails isPending={isPending}  save={HandleSecondVeryfyFolio} url="verificationssmts" refetch={refetch} id={detailsId.id} setId={setDetailsId} />}
       </section>
 
     </>

@@ -2,8 +2,8 @@ import { UrsModalDetails } from "../UrsModalDetails"
 import { UrsTables } from "../UrsTables"
 import { UrsCardComponent } from "../UrsCardComponent"
 
-type UrsVerficationDesktopProp={data,detailsId,rows,column,handleSendVerification,refetch,setDetailsId}
-export const UrsVerficationDesktop = ({data,detailsId,rows,column,handleSendVerification,refetch,setDetailsId}:UrsVerficationDesktopProp) => {
+type UrsVerficationDesktopProp={data,detailsId,rows,column,handleSendVerification,refetch,setDetailsId,isPending}
+export const UrsVerficationDesktop = ({data,detailsId,rows,column,handleSendVerification,refetch,setDetailsId,isPending}:UrsVerficationDesktopProp) => {
   return (
     <>
       <header className="flex justify-between items-center flex-col sm:flex-row py-2">
@@ -33,7 +33,7 @@ export const UrsVerficationDesktop = ({data,detailsId,rows,column,handleSendVeri
           </div>
         </section>
   
-        {detailsId.id != 0 && <UrsModalDetails url="verifications" save={handleSendVerification} refetch={refetch} id={detailsId.id} setId={setDetailsId} />}
+        {detailsId.id != 0 && <UrsModalDetails isPending={isPending} url="verifications" save={handleSendVerification} refetch={refetch} id={detailsId.id} setId={setDetailsId} />}
       </section>
     </>
   )

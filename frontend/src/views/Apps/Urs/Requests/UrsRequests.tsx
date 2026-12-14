@@ -108,7 +108,7 @@ export const UrsRequests = () => {
     { (isMobile && !isTabletOnly)?
       <UrsRequestMobile refetch={refetch} setSetUpHrs={setSetUpHrs} refetch={refetch} User={User.data} stats={stats} detailsId={detailsId } data={data} column={column} setDetailsId={setDetailsId} TimeZone={TimeZone} setUpHrs={setUpHrs}/>
       :
-      <UrsRequestDesktop refetch={refetch} setSetUpHrs={setSetUpHrs} User={User.data} stats={stats} detailsId={detailsId } data={data} column={column} setDetailsId={setDetailsId} TimeZone={TimeZone} setUpHrs={setUpHrs}/>
+      <UrsRequestDesktop  refetch={refetch} setSetUpHrs={setSetUpHrs} User={User.data} stats={stats} detailsId={detailsId } data={data} column={column} setDetailsId={setDetailsId} TimeZone={TimeZone} setUpHrs={setUpHrs}/>
     }
     </>
   )

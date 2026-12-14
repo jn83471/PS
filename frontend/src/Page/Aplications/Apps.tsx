@@ -1,9 +1,6 @@
-import { faBarChart, faBox, faClock, faListNumeric, faMobileScreen, faPieChart, faProjectDiagram, faTv } from "@fortawesome/free-solid-svg-icons"
-import { CardReport } from "../../components/Reports/CardReport"
+import {   faClock, faListNumeric, faPieChart, faTv } from "@fortawesome/free-solid-svg-icons"
 import { useAuth } from "../../hook/useAuth"
 
-import { useEffect } from "react"
-import i18n from "../../i18n/Index"
 import { useTranslation } from "react-i18next"
 import { CardReportV2 } from "../../components/Reports/CardReportV2"
 
@@ -53,11 +50,18 @@ export const Apps = () => {
             bg="bg-green-600" url={`/HourByHour`} icon={faClock} section={t("Manufacture")} />
         }
         <CardReportV2 title={t('Apps.PTS')} description={t('Apps.PTSDesc')}
-          bg="bg-green-600" url={`/Screens`} icon={faTv} section={t("Manufacture")}/>
+          bg="bg-green-600" url={`/Screens`} icon={faTv} section={t("Manufacture")} />
         <CardReportV2 title={t("Apps.RINSP")} description={t("Apps.RINSPDesc")}
-          bg="bg-green-600" url={`/Reinspection`} icon={faTv} section={t("Manufacture")}/>
+          bg="bg-green-600" url={`/Reinspection`} icon={faTv} section={t("Manufacture")} />
         <CardReportV2 title={'Seguimiento de lineas'} description={t("Apps.RINSPDesc")}
-          bg="bg-green-600" url={`/Reinspection`} icon={faTv} section={t("Manufacture")}/>
+          bg="bg-green-600" url={`/Reinspection`} icon={faTv} section={t("Manufacture")} />
+        {
+          (data?.Rols.Level == 0 || (data?.UserHasApps?.filter(x => x.Apps.KEY == "HXH").length ?? 0) > 0) &&
+          <CardReportV2 title={t('Apps.HXH')} description={t("Apps.HXHDesc")}
+            bg="bg-green-600" url={`/HourByHour`} icon={faClock} section={t("Manufacture")} />
+        }
+        <CardReportV2 title={'Seguimiento de lineas'} description={"Escaneo doble de ASN"}
+          bg="bg-green-600" url={`/DBC`} icon={faTv} section={"DoubleCheck"} />
       </div>
       <h2 className="font-bold text-2xl text-[var(--color)]">
         {t("HarnessStorage")}

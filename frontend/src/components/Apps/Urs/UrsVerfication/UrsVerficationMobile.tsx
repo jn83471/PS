@@ -7,9 +7,9 @@ import { UrsEstatusComponent } from "../UrsEstatusComponent"
 import { formatDateTimeZone, formDateHours } from "../../../../Utils/Date"
 import { UrsModalDetails } from "../UrsModalDetails"
 
-type UrsVerficationMobileProp = { data, detailsId, rows, column, handleSendVerification, refetch, setDetailsId, TimeZone }
+type UrsVerficationMobileProp = { data, detailsId, rows, column, handleSendVerification, refetch, setDetailsId, TimeZone,isPending }
 
-export const UrsVerficationMobile = ({ data, detailsId, rows, column, handleSendVerification, refetch, setDetailsId, TimeZone }: UrsVerficationMobileProp) => {
+export const UrsVerficationMobile = ({ data, detailsId, rows, column, handleSendVerification, refetch, setDetailsId, TimeZone,isPending }: UrsVerficationMobileProp) => {
     const [search, setSearch] = useState<string>("")
     const row = data?.filter(
         x => x.id.toString().includes(search) &&
@@ -174,7 +174,7 @@ export const UrsVerficationMobile = ({ data, detailsId, rows, column, handleSend
                 }
 
             </div>
-            {detailsId.id != 0 && <UrsModalDetails url="verifications" save={handleSendVerification} refetch={refetch} id={detailsId.id} setId={setDetailsId} />}
+            {detailsId.id != 0 && <UrsModalDetails isPending={isPending} url="verifications" save={handleSendVerification} refetch={refetch} id={detailsId.id} setId={setDetailsId} />}
 
         </>
     )

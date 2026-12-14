@@ -46,7 +46,7 @@ console.log(User)
     retry: false
   })
 
-  const rows = data?.filter(x => x.Verify == 4)
+  const rows = data?.filter(x => x.Verify == 4 && x.Process != 99 )
 
   const TimeZone = GetTimeZone(User?.data?.TimeZone)
   const column = useMemo(
@@ -279,7 +279,7 @@ console.log(User)
 
         </section>
         {/*cambiar*/}
-        {detailsId.id != 0 && <UrsModalDetailsv isPending={isPending} files={files} setFiles={setFiles} save={HandleFiveVeryfyFolio} url="verificationsRes" refetch={refetch} id={detailsId.id} setId={setDetailsId} />}
+        {detailsId.id != 0 && <UrsModalDetails isPending={isPending} files={files} setFiles={setFiles} save={HandleFiveVeryfyFolio} url="verificationsRes" refetch={refetch} id={detailsId.id} setId={setDetailsId} />}
       </section>
 
     </>

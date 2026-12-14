@@ -63,7 +63,7 @@ export const UrsVerificateFolio = () => {
     })
 
 
-    const { mutate } = useMutation({
+    const { mutate,isPending } = useMutation({
         mutationFn: SecondVerify,
         onError: (error) => {
             toast.error(error.message)
@@ -327,12 +327,12 @@ export const UrsVerificateFolio = () => {
 
     return (
         isMobile && !isTabletOnly ?
-            <UrsVerificateFolioMobile id={id} TimeZone={TimeZone}
+            <UrsVerificateFolioMobile isPending={isPending}  id={id} TimeZone={TimeZone}
                 data={data} Requests={Requests}
                 handleCancelRequest={handleCancelRequest} handleChangeDatePropocedProduct={handleChangeDatePropocedProduct}
                 HandleSecondVeryfyFolio={HandleSecondVeryfyFolio} />
             :
-            <UrsVerificateFolioDesktop id={id} TimeZone={TimeZone}
+            <UrsVerificateFolioDesktop isPending={isPending} id={id} TimeZone={TimeZone}
                 data={data} Requests={Requests} column={column} columns={columns}
                 HandleSecondVeryfyFolio={HandleSecondVeryfyFolio} HandleCancelFolio={HandleCancelFolio} />
     )

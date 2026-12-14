@@ -34,7 +34,7 @@ export const UrsVerificateFoliosEmb = () => {
     x => x.UrsProcess
   )?.filter(x => x.id == Auth.data?.UrsProcessId || !Auth.data?.UrsProcessId);
 
-  const { mutate } = useMutation({
+  const { mutate,isPending } = useMutation({
     mutationFn: FirstVerify,
     onError: (error) => {
       toast.error(error.message)
@@ -337,7 +337,7 @@ export const UrsVerificateFoliosEmb = () => {
 
       <div className="text-right">
         <form onSubmit={HandleFourVeryfyFolio}>
-          <button type="submit" className="py-2 px-4 bg-blue-900 text-white rounded font-medium hover:bg-blue-700 mr-2 transition duration-500">
+          <button disabled={isPending} type="submit" className="py-2 px-4 bg-blue-900 text-white rounded font-medium hover:bg-blue-700 mr-2 transition duration-500">
             <FontAwesomeIcon icon={faPlus} /> Verificar
           </button>
         </form>

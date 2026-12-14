@@ -160,7 +160,11 @@ export class LineMonitorController {
             const data = []
 
             for (let index = 0; index < results.length; index++) {
-                data.push(...results[index]["value"]);
+                if(results[index].status === "fulfilled"){
+                    data.push(...results[index]["value"]);
+                } else {
+                    console.error(`Error processing result at index ${index}:`, results[index]["reason"]);
+                }
 
             }
 

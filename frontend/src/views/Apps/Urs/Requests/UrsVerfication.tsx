@@ -93,7 +93,7 @@ const column = useMemo(
     }, [TimeZone, detailsId.id]);
 
 
-  const { mutate } = useMutation({
+  const { mutate,isPending } = useMutation({
     mutationFn: SecondVerify,
     onError: (error) => {
       toast.error(error.message)
@@ -121,9 +121,9 @@ const column = useMemo(
     <>
       {
         isMobile && !isTabletOnly ?
-        <UrsVerficationMobile data={data} detailsId={detailsId} rows={rows} column={column} handleSendVerification={handleSendVerification} refetch={refetch} setDetailsId={setDetailsId}/>
+        <UrsVerficationMobile isPending={isPending}  data={data} detailsId={detailsId} rows={rows} column={column} handleSendVerification={handleSendVerification} refetch={refetch} setDetailsId={setDetailsId}/>
         :
-        <UrsVerficationDesktop data={data} detailsId={detailsId} rows={rows} column={column} handleSendVerification={handleSendVerification} refetch={refetch} setDetailsId={setDetailsId}/>
+        <UrsVerficationDesktop isPending={isPending}  data={data} detailsId={detailsId} rows={rows} column={column} handleSendVerification={handleSendVerification} refetch={refetch} setDetailsId={setDetailsId}/>
       }
 
     </>

@@ -12,6 +12,7 @@ export class Plants extends Model {
 // ? relación (NO columna en BD)
     declare Machine?: Machine[];
     declare MONTH?: number;
+    declare Code?: Codes;
 
 }
 

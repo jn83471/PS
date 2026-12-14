@@ -38,9 +38,10 @@ type UrsModalDetailsProp = {
     url: string,
     save: any,
     files: any,
-    setFiles: any
+    setFiles: any,
+    isPending: boolean
 }
-export const UrsModalDetails = ({ id, setId, refetch, url, save, files, setFiles }: UrsModalDetailsProp) => {
+export const UrsModalDetails = ({ id, setId, refetch, url, save, files, setFiles, isPending }: UrsModalDetailsProp) => {
 
 
 
@@ -244,12 +245,12 @@ export const UrsModalDetails = ({ id, setId, refetch, url, save, files, setFiles
     };
     return (
         (isMobile && !isTabletOnly) ?
-            <UrsModalDetailsMobile id={id} setId={setId} view={view} setView={setView} url={url}
+            <UrsModalDetailsMobile isPending={isPending} id={id} setId={setId} view={view} setView={setView} url={url}
                 TimeZone={TimeZone} files={files} setFiles={setFiles} cameraInputRef={cameraInputRef}
                 data={data} Requests={Requests}
                 handleCapture={handleCapture} HandleDownloadFile={HandleDownloadFile} HandleCancelFolio={HandleCancelFolio} save={save} />
             :
-            <UrsModalDetailsDesktop id={id} save={save} setId={setId}
+            <UrsModalDetailsDesktop isPending={isPending}  id={id} save={save} setId={setId}
                 cameraInputRef={cameraInputRef} view={view} setView={setView} inputRef={inputRef}
                 HandleDownloadFile={HandleDownloadFile}
                 data={data} TimeZone={TimeZone} Requests={Requests} column={column} url={url}

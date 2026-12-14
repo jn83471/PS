@@ -3,14 +3,14 @@ import { formatFolio } from "../../../../Utils/Urs"
 import { faArrowDown, faBarsProgress, faBoxOpen, faBus, faBusinessTime, faCamera, faCheckCircle, faCircle, faClose, faDiagramProject, faDownload, faEdit, faFileExcel, faFilter, faImages, faSearch, faUser } from "@fortawesome/free-solid-svg-icons"
 import { formDateHours } from "../../../../Utils/Date"
 import { useState } from "react"
-import { hasCamera, isMobile } from "../../../../Utils/Media"
+import { hasCamera } from "../../../../Utils/Media"
 import { UrsTimeLine } from "../UrsTimeLine"
 import { Link } from "react-router-dom"
 
 type UrsModalDetailsMobileProp = {
-    id, setId, view, setView,url, data, handleCapture, HandleDownloadFile,HandleCancelFolio,save, TimeZone, Requests, cameraInputRef, files, setFiles,save
+    id, setId, view, setView,url, data, handleCapture, HandleDownloadFile,HandleCancelFolio,save, TimeZone, Requests, cameraInputRef, files, setFiles,save,isPending
 }
-export const UrsModalDetailsMobile = ({ id, setId, view, setView,url, data, handleCapture, HandleDownloadFile,HandleCancelFolio,save, TimeZone, Requests, files, setFiles, cameraInputRef }: UrsModalDetailsMobileProp) => {
+export const UrsModalDetailsMobile = ({ id, setId, view, setView,url, data, handleCapture, HandleDownloadFile,HandleCancelFolio,save, TimeZone, Requests, files, setFiles, cameraInputRef,isPending }: UrsModalDetailsMobileProp) => {
     const [search, setSearch] = useState<string>("")
     const [showId, setShowId] = useState(-1)
     const [dragActive, setDragActive] = useState(false);
@@ -348,7 +348,7 @@ export const UrsModalDetailsMobile = ({ id, setId, view, setView,url, data, hand
                     <FontAwesomeIcon icon={faEdit} />
                     Modificar
                 </Link>:<></>}
-                <button onClick={save} type="button" className="py-2 px-4 bg-red-500 text-white rounded hover:bg-red-700 mr-2">
+                <button disabled={isPending} onClick={save} type="button" className="py-2 px-4 bg-red-500 text-white rounded hover:bg-red-700 mr-2">
                     <FontAwesomeIcon icon={faCheckCircle} />
                     Verificar
                 </button>

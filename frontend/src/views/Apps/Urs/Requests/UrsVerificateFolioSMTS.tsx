@@ -59,7 +59,7 @@ export const UrsVerificateFolioSMTS = () => {
     })
 
 
-    const { mutate } = useMutation({
+    const { mutate,isPending } = useMutation({
         mutationFn: SecondVerify,
         onError: (error) => {
             toast.error(error.message)
@@ -454,7 +454,7 @@ export const UrsVerificateFolioSMTS = () => {
                         <FontAwesomeIcon icon={faCancel} /> Cancelar
                     </button>
                     <form onSubmit={HandleSecondVeryfyFolio}>
-                        <button type="submit" className="py-2 px-4 bg-blue-900 text-white rounded font-medium hover:bg-blue-700 mr-2 transition duration-500">
+                        <button disabled={isPending} type="submit" className="py-2 px-4 bg-blue-900 text-white rounded font-medium hover:bg-blue-700 mr-2 transition duration-500">
                             <FontAwesomeIcon icon={faPlus} /> Guardar
                         </button>
                     </form>

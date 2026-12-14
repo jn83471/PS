@@ -9,9 +9,9 @@ import { formDateHours } from '../../../../Utils/Date'
 
 type UrsModalDetailsDesktopProp={
     id,save,setId,data,TimeZone,Requests,column,url,HandleDownloadFile,cameraInputRef,view,setView,inputRef
-    ,HandleCancelFolio,handleCapture,files,setFiles,handleFiles
+    ,HandleCancelFolio,handleCapture,files,setFiles,handleFiles,isPending
 }
-export const UrsModalDetailsDesktop = ({id,save,setId,data,TimeZone,Requests,column,url ,HandleDownloadFile,cameraInputRef,view,setView,inputRef,HandleCancelFolio,handleCapture,files,setFiles,handleFiles}:UrsModalDetailsDesktopProp) => {
+export const UrsModalDetailsDesktop = ({id,save,setId,data,TimeZone,Requests,column,url ,HandleDownloadFile,cameraInputRef,view,setView,inputRef,HandleCancelFolio,handleCapture,files,setFiles,handleFiles,isPending}:UrsModalDetailsDesktopProp) => {
     const [dragActive, setDragActive] = useState(false);
     return (
         <div className="fixed bg-black/30 top-0 left-0 w-screen h-screen flex justify-center items-center">
@@ -317,7 +317,7 @@ export const UrsModalDetailsDesktop = ({id,save,setId,data,TimeZone,Requests,col
                         Ver
                     </Link>
                     }
-                    <button onClick={save} type="button" className="py-2 px-4 bg-green-700 text-white rounded hover:bg-red-700 mr-2">
+                    <button disabled={isPending} onClick={save} type="button" className="py-2 px-4 bg-green-700 text-white rounded hover:bg-red-700 mr-2">
                         <FontAwesomeIcon icon={faCheckCircle} />
                         Verificar
                     </button>

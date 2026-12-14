@@ -11,44 +11,25 @@ import { CodeTable } from './views/Code/CodeTable'
 import { ClientTable } from './views/Client/ClientTable'
 import { PlantTable } from './views/plants/PlantTable'
 import { Dash } from './views/Reports/Production/Dash'
-import { Apps } from './views/Aplications/Apps'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { PlanView } from './views/Reports/PlanView/PlanView'
 import { LineMonitor } from './views/Apps/LineMonitor/LineMonitor'
-import { UrsLayout } from './views/Templates/UrsLayout'
-import { Urs } from './views/Apps/Urs/Welcome/Urs'
-import { UrsNewRequest } from './views/Apps/Urs/Requests/UrsNewRequest'
-import { UrsRequests } from './views/Apps/Urs/Requests/UrsRequests'
-import { UrsAddProducts } from './views/Apps/Urs/Requests/UrsAddProducts'
-import { UrsVerfication } from './views/Apps/Urs/Requests/UrsVerfication'
 import { HourXHour } from './views/Apps/HourXHour/HourXHour'
-import { UrsScann } from './views/Apps/Urs/Scann/UrsScann'
-import { UrsVerificateFolio } from './views/Apps/Urs/Requests/UrsVerificateFolio'
-import { UrsVerficationsmts } from './views/Apps/Urs/Requests/UrsVerficationsmts'
-import { UrsVerificateFolioSMTS } from './views/Apps/Urs/Requests/UrsVerificateFolioSMTS'
-import { UrsScannProducts } from './views/Apps/Urs/Scann/UrsScannProducts'
 import { ReinspectionLayout } from './views/Templates/ReinspectionLayout'
-import { ReinspectionHome } from './views/Apps/Reinspection/ReinspectionHome'
 import { SocketProvider } from './Providers/SocketProvider'
-import { UrsVerficationEmb } from './views/Apps/Urs/Requests/UrsVerficationEmb'
-import { UrsVerificateFoliosEmb } from './views/Apps/Urs/Requests/UrsVerificateFoliosEmb'
-import { FollowScann } from './views/Apps/Urs/Scann/FollowScann'
-import { FollowScannDetails } from './views/Apps/Urs/Scann/FollowScannDetails'
-import { UrsVerificateRes } from './views/Apps/Urs/Requests/UrsVerificateRes'
-import { UrsVerificateFoliosRes } from './views/Apps/Urs/Requests/UrsVerificateFoliosRes'
-import { EmptyView } from './views/Templates/EmptyView'
-import { ReinspectionDefects } from './views/Apps/Reinspection/ReinspectionDefects'
 import { HXHLayout } from './views/Templates/HXHLayout'
 import { HXHLine } from './Page/Apps/Urs/HourByHour/HXHLine'
 import React from 'react'
-import { UrsDetail } from './Page/Apps/Urs/Details/UrsDetail'
-import { UrsVerificatePictures } from './views/Apps/Urs/Requests/UrsVerificatePictures'
 import { PlanPage } from './Page/Plan/PlanPage'
 import { ThemePage } from './Page/ThemePage/ThemePage'
-import { ScreensPlantView } from './Page/Apps/Screens/ScreensPlantView'
-import { ScreensLines } from './Page/Apps/Screens/ScreensLines'
-import { ScreensLineInfo } from './Page/Apps/Screens/ScreensLineInfo'
+import { Apps } from './Page/Aplications/Apps'
+import { UrsRoutes } from './Routes/UrsRoutes'
+import { UrsLayout } from './views/Templates/UrsLayout'
+import { ReinspectionRoutes } from './Routes/ReinspectionRoutes'
+import { ScreenRoutes } from './Routes/ScreenRoutes'
+import { DbcRoutes } from './Routes/DbcRoutes'
+import { DbcLayout } from './views/Templates/DbcLayout'
 
 function App() {
 
@@ -60,42 +41,19 @@ function App() {
             <Routes>
 
               <Route path='urs' element={<UrsLayout />}>
-                <Route index element={<Urs />} />
-                <Route path='RequestDetails/:id' element={<UrsDetail />} />
-                <Route path='request' element={<UrsRequests />} />
-                <Route path='newrequest' element={<UrsNewRequest />} />
-                <Route path='verifications' element={<UrsVerfication />} />
-                <Route path='verifications/:id' element={<UrsVerificateFolio />} />
-                <Route path='verificationssmts' element={<UrsVerficationsmts />} />
-                <Route path='verificationssmts/:id' element={<UrsVerificateFolioSMTS />} />
-                <Route path='request/:id' element={<UrsAddProducts />} />
-                <Route path='scann' element={<UrsScann />} />
-                <Route path='scann/:id' element={<UrsScannProducts />} />
-                <Route path='FollowScann' element={<FollowScann />} />
-                <Route path='FollowScann/:id' element={<FollowScannDetails />} />
-                <Route path='Evidence' element={<UrsVerificatePictures />} />
-                <Route path='verificationsEmb' element={<UrsVerficationEmb />} />
-                <Route path='verificationsEmb/:id' element={<UrsVerificateFoliosEmb />} />
-                <Route path='verificationsRes' element={<UrsVerificateRes />} />
-                <Route path='verificationsRes/:id' element={<UrsVerificateFoliosRes />} />
+                {UrsRoutes()}
               </Route>
               {/*Reinspection */}
               <Route path='Reinspection' element={<ReinspectionLayout />}>
-                <Route index element={<ReinspectionHome />} />
-                <Route path='Defects' element={<ReinspectionDefects />} />
-                <Route path='ReleaseDefect' element={<EmptyView />} />
-                <Route path='RecordCount' element={<EmptyView />} />
-                <Route path='RepInsp' element={<EmptyView />} />
-                <Route path='RepDefect' element={<EmptyView />} />
+                {ReinspectionRoutes()}
               </Route>
               {/* Pantallas */}
-              <Route path='Screens' element={<ScreensPlantView />} />
-              <Route path='Screens/:plantId' element={<ScreensLines />} />
-              <Route path='Screens/Code/:code' element={<ScreensLineInfo />} />
-              <Route path='Screens/Line/:line' element={<ScreensLineInfo />} />
+              {ScreenRoutes()}
 
+              <Route path='Dbc' element={<DbcLayout />}>
+                {DbcRoutes()}
+              </Route>
               {/*Hour By Hour */}
-
               <Route path='HourByHour' element={<HourXHour />} />
               <Route path='HourByHour' element={<HXHLayout />}>
                 <Route path='Home' element={<HourXHour />} />

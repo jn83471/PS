@@ -37,6 +37,7 @@ import UrsPriority from './routes/Apps/Urs/Folio/UrsPriority'
 import UrsCatalog from './routes/Apps/Urs/Folio/UrsCatalog'
 import UrsRequest from './routes/Apps/Urs/Folio/UrsRequest'
 import UrsScannRoutes from './routes/Apps/Urs/Scann/UrsScannRoutes'
+import DbcRoutes from './routes/Apps/Dbc/DbcRoutes'
 
 dotenv.config()
 
@@ -137,6 +138,7 @@ app.use('/api/apps/urs/priority', UrsPriority)
 app.use('/api/apps/urs/catalog', UrsCatalog)
 app.use('/api/apps/urs/request', UrsRequest)
 app.use('/api/apps/urs/scann', UrsScannRoutes)
+app.use('/api/apps/dbc', DbcRoutes)
 
 
 export default httpServer
