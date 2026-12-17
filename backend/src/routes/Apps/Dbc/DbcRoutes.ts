@@ -13,4 +13,5 @@ router.get('/',autenticate,DbcController.Index)
 router.post('/asn',autenticate,DbcController.GetMasters)
 /*router.get('/:MachineId',MachinesController.Show)*/
 
+router.post("/box-info", autenticate, DbcController.GetBoxInfo);
 export default router
