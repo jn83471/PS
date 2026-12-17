@@ -5,7 +5,7 @@ import { Rols } from '../../Models/Rols'
 import { Departament } from '../../Models/Department'
 
 
-export const ValidateBodyDepartament:any = async (req: Request, res: Response, next: NextFunction) => {
+export const ValidateBodyDepartament = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { DepartmentId } = req.body
         const rol = await Departament.findOne({

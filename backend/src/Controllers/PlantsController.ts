@@ -5,7 +5,7 @@ import { Json } from "sequelize/lib/utils";
 import { Codes } from "../Models/Codes";
 
 export class PlantsController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         if (req.User.PlantId != null) {
             const plants = await Plants.findAll({
                 where: {
@@ -36,7 +36,7 @@ export class PlantsController {
         return res.json(plants)
     }
 
-    static GetAllPlants: any = async (req: Request, res: Response) => {
+    static GetAllPlants = async (req: Request, res: Response) => {
         const plants = await Plants.findAll({
             where: {
                 status: true
@@ -51,13 +51,13 @@ export class PlantsController {
         })
         return res.json(plants)
     }
-    static Show: any = async (req: Request, res: Response) => {
+    static Show = async (req: Request, res: Response) => {
         if (!req.plants.status) {
             return res.status(404).send('Ya no se encuentra esta planta')
         }
         return res.json(req.plants)
     }
-    static Create: any = async (req: Request, res: Response) => {
+    static Create = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.CreatePlants)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
@@ -92,7 +92,7 @@ export class PlantsController {
         }
 
     }
-    static Update: any = async (req: Request, res: Response) => {
+    static Update = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.CreatePlants)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
@@ -138,7 +138,7 @@ export class PlantsController {
             return res.status(500).send("no se ha podido modificar la planta debido a algun problema")
         }
     }
-    static Delete: any = async (req: Request, res: Response) => {
+    static Delete = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.CreatePlants)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')

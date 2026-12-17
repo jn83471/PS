@@ -2,7 +2,7 @@ import Highcharts from 'highcharts';
 import {HighchartsReact} from 'highcharts-react-official';
 import { useState } from 'react';
 
-type GraphMonitor={
+type GraphMonitorProp={
     options:any,
     optionspie:any,
     title: string,

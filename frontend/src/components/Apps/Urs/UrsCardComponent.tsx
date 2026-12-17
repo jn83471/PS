@@ -10,7 +10,7 @@ type UrsCardComponenttype = {
     display: string
 }
 
-export const UrsCardComponent = ({ bg, border, borderl, circlebg, textColor, qty, display }: UrsCardComponenttype) => {
+export const UrsCardComponent = ({ bg, borderl, circlebg, qty, display }: UrsCardComponenttype) => {
     return (
         <>
             {(isMobile && !isTabletOnly) ?

@@ -9,7 +9,7 @@ declare global{
     }
 }
 
-export const ValindatePlans:any = async (req: Request, res: Response, next: NextFunction) => {
+export const ValindatePlans = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { planId } = req.params
         const plan = await Plans.findOne({

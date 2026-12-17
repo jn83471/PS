@@ -13,7 +13,7 @@ declare global {
     }
 }
 
-export const validateUrsRequestFolioId: any = async (req: Request, res: Response, next: NextFunction) => {
+export const validateUrsRequestFolioId = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { ursFolioId } = req.params
         const machine = await UrsRequestsFolio.findOne({

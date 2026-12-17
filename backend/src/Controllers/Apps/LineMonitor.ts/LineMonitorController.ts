@@ -7,10 +7,10 @@ import { decrypt } from "../../../Utils/crypto";
 import { formatDate, formatDateNow, normalizes, withTimeout } from "../../../Utils/Gnr";
 import { PlanController } from "../../PlanController";
 import { Plants } from "../../../Models/Index";
-import { Smhcas } from "../../../Models/SMHCAS";
+import { Smhcas } from "../../../Models/Smhcas";
 
 export class LineMonitorController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         try {
             const fecha = req.body?.fecha || req.query?.fecha;
             const shift = req.body?.shift || req.query?.shift;

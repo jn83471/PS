@@ -14,8 +14,16 @@ export const UsrRequestProductFormSchema = z.object({
 
 export type UsrRequestProduct = z.infer<typeof UsrRequestProductFormSchema>
 
-export type CreateUsrRequestProduct = Pick<UsrRequestProduct, 'CodesId'|'PartNumber'|'PlantId'>
+export type CreateUsrRequestProduct = Pick<
+    UsrRequestProduct,
+    'CodesId' | 'PartNumber' | 'CustomerPartNumber' | 'Customer' | 'UrsPriorityId' | 'motive'
+> & {
+    Qty: number | string
+    PlantId?: number
+}
 
 export type UpdateUrsRequestProduct = Pick<UsrRequestProduct, 'ProposedDate'>
 
-export type UpdateUrsMotive = Pick<UsrRequestProduct, 'UrsPriorityId'|'motive'>
+export type UpdateUrsMotive = Pick<UsrRequestProduct, 'UrsPriorityId'|'motive'> & {
+    CodesId?: number
+}

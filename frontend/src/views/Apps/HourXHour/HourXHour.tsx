@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import OutlinedInput from "@mui/material/OutlinedInput"
 import { LineGraphTest } from "../../../components/Gnr/LineGraphTest"
 import { CustomSelect } from "./CustomSelect"
-import { useForm, useWatch } from "react-hook-form"
+import { useForm } from "react-hook-form"
 import { GetMachines } from "../../../api/MachineApis"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { GetPartNumberMachine } from "../../../api/PlanApi"
@@ -59,7 +59,7 @@ export const HourXHour = () => {
     queryKey: ['Machine'],
     queryFn: GetMachines,
     retry: false,
-    enabled: LiderMFG != ""
+    //enabled: LiderMFG != ""
   })
 
   const PartNumbers = useQuery({
@@ -280,7 +280,7 @@ export const HourXHour = () => {
                     shouldDirty: true,
                   })
                 }}
-                disabled={!LiderMFG}
+                //disabled={!LiderMFG}
                 options={OptionMachines}
               />
             </div>

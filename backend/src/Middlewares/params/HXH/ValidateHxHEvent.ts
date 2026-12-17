@@ -9,7 +9,7 @@ declare global{
     }
 }
 
-export const ValidateHxHEvent:any = async (req: Request, res: Response, next: NextFunction) => {
+export const ValidateHxHEvent = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { EventId } = req.params
         const machineEvents = await MachineEvents.findOne({

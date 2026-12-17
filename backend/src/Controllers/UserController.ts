@@ -7,7 +7,7 @@ import { checkPassword, hashPassword } from "../Utils/auth";
 import { generateJWT } from "../Utils/jwt";
 
 export class UserController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         const users = await Users.findAll({
             where: {
                 status: true,
@@ -33,10 +33,10 @@ export class UserController {
         })
         return res.json(users)
     }
-    static Show: any = async (req: Request, res: Response) => {
+    static Show = async (req: Request, res: Response) => {
         //return res.json(req.users)
     }
-    static Create: any = async (req: Request, res: Response) => {
+    static Create = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.CreateUsers)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
@@ -72,7 +72,7 @@ export class UserController {
         }
 
     }
-    static Update: any = async (req: Request, res: Response) => {
+    static Update = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.CreateUsers)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
@@ -102,7 +102,7 @@ export class UserController {
             return res.status(500).send("no se ha podido modificar el usuario debido a algun problema")
         }
     }
-    static Delete: any = async (req: Request, res: Response) => {
+    static Delete = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.CreateUsers)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
@@ -122,7 +122,7 @@ export class UserController {
             return res.status(500).send("no se ha podido eliminar el usuario debido a algun problema")
         }
     }
-    static Login: any = async (req: Request, res: Response) => {
+    static Login = async (req: Request, res: Response) => {
         try {
             const { Email, Password } = req.body
             const user = await Users.findOne({

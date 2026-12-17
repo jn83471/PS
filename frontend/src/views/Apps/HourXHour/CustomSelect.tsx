@@ -4,27 +4,27 @@ import Select from "@mui/material/Select";
 import { HourByHourselectStyles } from "./HourByHourStyles";
 import MenuItem from "@mui/material/MenuItem";
 
-interface CustomSelectProps {
+interface CustomSelectProps<T extends string | number> {
     label: string;
-    value: any;
-    onChange: (value: any) => void;
-    disabled: boolean;
+    value: T;
+    onChange: (value: T) => void;
+    disabled?: boolean;
     options: {
         label: string;
-        value: number;
+        value: T;
     }[];
 }
 
-export const CustomSelect = ({
+export const CustomSelect = <T extends string | number,>({
     label,
     value,
     onChange,
     disabled,
     options
-}: CustomSelectProps) => (
+}: CustomSelectProps<T>) => (
     <FormControl className="flex-1" fullWidth>
         <InputLabel>{label}</InputLabel>
-        <Select
+        <Select<T>
         disabled={disabled}
             label={label}
             value={value}

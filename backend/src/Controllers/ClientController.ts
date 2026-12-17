@@ -6,7 +6,7 @@ import { Clients } from "../Models/Client";
 import { Codes } from "../Models/Codes";
 
 export class ClientController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         const plants = await Clients.findAll({
             where: {
                 status: true
@@ -24,13 +24,13 @@ export class ClientController {
             const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
             return res.status(401).json({ error: error.message })
         }*/
-    static Show: any = async (req: Request, res: Response) => {
+    static Show = async (req: Request, res: Response) => {
         if (!req.Client.status) {
             return res.status(404).send('Ya no se encuentra este cliente')
         }
         return res.json(req.Client)
     }
-    static Create: any = async (req: Request, res: Response) => {
+    static Create = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.CreateClients)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
@@ -62,7 +62,7 @@ export class ClientController {
         }
 
     }
-    static Update: any = async (req: Request, res: Response) => {
+    static Update = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.CreateClients)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
@@ -103,7 +103,7 @@ export class ClientController {
             return res.status(500).send("no se ha podido modificar el cliente debido a algun problema")
         }
     }
-    static Delete: any = async (req: Request, res: Response) => {
+    static Delete = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.CreateClients)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')

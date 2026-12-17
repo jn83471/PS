@@ -8,7 +8,7 @@ import { UrsTimeLine } from "../UrsTimeLine"
 import { Link } from "react-router-dom"
 
 type UrsModalDetailsMobileProp = {
-    id, setId, view, setView,url, data, handleCapture, HandleDownloadFile,HandleCancelFolio,save, TimeZone, Requests, cameraInputRef, files, setFiles,save,isPending
+    id, setId, view, setView,url, data, handleCapture, HandleDownloadFile,HandleCancelFolio,save, TimeZone, Requests, cameraInputRef, files, setFiles,isPending
 }
 export const UrsModalDetailsMobile = ({ id, setId, view, setView,url, data, handleCapture, HandleDownloadFile,HandleCancelFolio,save, TimeZone, Requests, files, setFiles, cameraInputRef,isPending }: UrsModalDetailsMobileProp) => {
     const [search, setSearch] = useState<string>("")

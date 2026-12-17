@@ -7,12 +7,12 @@ import { decrypt } from "../../../Utils/crypto";
 import { formatDate, formatDateNow, normalizes, withTimeout } from "../../../Utils/Gnr";
 import { PlanController } from "../../PlanController";
 import { Plants } from "../../../Models/Index";
-import { Smhcas } from "../../../Models/SMHCAS";
+import { Smhcas } from "../../../Models/Smhcas";
 import { UrsPriority, UrsRequestsFolio } from "../../../Models/URS/UrsIndex";
 import { io } from "../../../server";
 
 export class UrsPriorityController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         const priority = await UrsPriority.findAll({
             where:[{
                 Level:{

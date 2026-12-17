@@ -28,7 +28,7 @@ export const UrsAddProducts = () => {
     const [detailsId, setDetailsId] = useState({ id: 0 })
 
 
-    const { data, isError, isLoading, error, refetch } = useQuery({
+    const { data, refetch } = useQuery({
         queryKey: ['UrsFolio', id],
         queryFn: () => UrsGetFolioById(id),
         retry: false

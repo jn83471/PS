@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { Machine, Codes } from "../Models/Index";
 import { Plans } from "../Models/Plan";
-import { Smhcas } from "../Models/SMHCAS";
+import { Smhcas } from "../Models/Smhcas";
 import XLSX from "xlsx";
 import { Op, QueryTypes, Sequelize } from "sequelize";
 import { DBConfig, TenantConnection } from "../config/TenantConnection";
@@ -15,8 +15,29 @@ import { formatDateUTCFromDate } from "../Utils/GetTimeZone";
 
 type ExcelRow = {
   excelRow: number;
-  [key: string]: any;
+  [key: string]: unknown;
 };
+
+type DayKey = Extract<keyof Plans, `d${number}`>;
+type DailyValues = Partial<Record<DayKey, number>>;
+type NormalizedPlan = DailyValues & {
+  excelRow: number;
+  machine: string;
+  Capacity: number;
+  Line: string;
+  Program: string;
+  Shift: string;
+  PartNumber: string;
+  Customer: string;
+  LevenDesign: string;
+  Shortpart: string;
+  Kmh: number;
+};
+type PlanUpdate = DailyValues & Pick<NormalizedPlan, "Line" | "Program" | "Capacity" | "Kmh">;
+type CombinedPlan = DailyValues & Pick<Plans,
+  "id" | "machine" | "Capacity" | "Line" | "Program" | "Shift" |
+  "PartNumber" | "Customer" | "LevenDesign" | "Shortpart" | "Kmh"
+>;
 
 function normalizeText(value: unknown): string {
   return String(value ?? "")
@@ -136,7 +157,7 @@ export class PlanController {
   // CONSULTAR PLANES
   // ==========================================================
 
-  static Index: any = async (req: Request, res: Response) => {
+  static Index = async (req: Request, res: Response) => {
     try {
       const fecha = req.body?.fecha || req.query?.fecha;
 
@@ -148,7 +169,7 @@ export class PlanController {
 
       const { dt, inicioSiguienteMes } = getMonthRange(fecha);
 
-      const whereMachine: any = {
+      const whereMachine: { status: boolean; PlantId?: number } = {
         status: true,
       };
 
@@ -188,7 +209,7 @@ export class PlanController {
   // CARGAR PLAN DESDE EXCEL
   // ==========================================================
 
-  static Plan: any = async (req: Request, res: Response) => {
+  static Plan = async (req: Request, res: Response) => {
     try {
       // ------------------------------------------------------
       // 1. VALIDAR ARCHIVO Y FECHA
@@ -214,7 +235,7 @@ export class PlanController {
       // 2. OBTENER MÁQUINAS AUTORIZADAS
       // ------------------------------------------------------
 
-      const whereMachine: any = {
+      const whereMachine: { status: boolean; PlantId?: number } = {
         status: true,
       };
 
@@ -248,7 +269,7 @@ export class PlanController {
 
       const sheet = workbook.Sheets[sheetName];
 
-      const datos = XLSX.utils.sheet_to_json<any[]>(sheet, {
+      const datos = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
         header: 1,
         defval: "",
         blankrows: false,
@@ -306,7 +327,7 @@ export class PlanController {
       // 5. VALIDAR Y NORMALIZAR REGISTROS
       // ------------------------------------------------------
 
-      const registrosNormalizados: any[] = [];
+      const registrosNormalizados: NormalizedPlan[] = [];
 
       for (const row of resultado) {
         const machine = normalizeText(row.col0);
@@ -337,10 +358,10 @@ export class PlanController {
           );
         }
 
-        const dailyValues: Record<string, number> = {};
+        const dailyValues: DailyValues = {};
 
         for (let day = 1; day <= 31; day++) {
-          dailyValues[`d${day}`] = normalizeInteger(
+          dailyValues[`d${day}` as DayKey] = normalizeInteger(
             row[`col${day + 9}`],
             row.excelRow,
             `Día ${day}`,
@@ -464,7 +485,7 @@ export class PlanController {
         },
       });
 
-      const planesMap = new Map<string, any>();
+      const planesMap = new Map<string, Plans>();
 
       for (const item of planesExistentes) {
         const key = buildPlanKey(
@@ -483,13 +504,13 @@ export class PlanController {
       // 8. PREPARAR PLANES NUEVOS Y ACTUALIZACIONES
       // ------------------------------------------------------
 
-      const nuevosPlanes = new Map<string, any>();
+      const nuevosPlanes = new Map<string, Omit<NormalizedPlan, "excelRow"> & { createdAt: Date }>();
 
       const actualizacionesPlanes = new Map<
         string,
         {
           id: number;
-          values: any;
+          values: PlanUpdate;
         }
       >();
 
@@ -503,7 +524,7 @@ export class PlanController {
           row.Shortpart,
         );
 
-        const values: any = {
+        const values: PlanUpdate = {
           Line: row.Line,
           Program: row.Program,
           Capacity: row.Capacity,
@@ -511,7 +532,7 @@ export class PlanController {
         };
 
         for (let day = 1; day <= 31; day++) {
-          values[`d${day}`] = row[`d${day}`];
+          values[`d${day}` as DayKey] = row[`d${day}` as DayKey];
         }
 
         const existingPlan = planesMap.get(key);
@@ -542,9 +563,9 @@ export class PlanController {
           normalizeDecimal(existingPlan.Kmh, 4) !== row.Kmh;
 
         for (let day = 1; day <= 31; day++) {
-          const oldValue = normalizeInteger(existingPlan[`d${day}`]);
+          const oldValue = normalizeInteger(existingPlan[`d${day}` as DayKey]);
 
-          const newValue = row[`d${day}`];
+          const newValue = row[`d${day}` as DayKey];
 
           if (oldValue !== newValue) {
             tieneCambios = true;
@@ -663,7 +684,7 @@ export class PlanController {
   // CREAR PLAN MANUAL
   // ==========================================================
 
-  static PlanManual: any = async (req: Request, res: Response) => {
+  static PlanManual = async (req: Request, res: Response) => {
     try {
       const {
         fecha,
@@ -806,7 +827,7 @@ export class PlanController {
   // EDITAR PLAN MANUAL
   // ==========================================================
 
-  static PlanEditManual: any = async (req: Request, res: Response) => {
+  static PlanEditManual = async (req: Request, res: Response) => {
     try {
       const {
         fecha,
@@ -1040,7 +1061,7 @@ export class PlanController {
 
     const results = await Promise.allSettled(promises);
 
-    const data: any[] = [];
+    const data: Awaited<ReturnType<typeof PlanController.GetAllPiecesByMonth>> = [];
 
     for (const result of results) {
       if (result.status === "fulfilled") {
@@ -1062,7 +1083,7 @@ export class PlanController {
         logging: false,
       });
 
-      const plantConvert: any[] = [];
+      const plantConvert: CombinedPlan[] = [];
 
       for (const p of plan) {
         const exist = plantConvert.find(
@@ -1076,10 +1097,10 @@ export class PlanController {
 
         if (exist) {
           for (let day = 1; day <= 31; day++) {
-            exist[`d${day}`] += normalizeInteger((p as any)[`d${day}`]);
+            exist[`d${day}` as DayKey] += normalizeInteger(p[`d${day}` as DayKey]);
           }
         } else {
-          const converted: any = {
+          const converted: CombinedPlan = {
             id: p.id,
             machine: p.machine,
             Capacity: p.Capacity,
@@ -1094,7 +1115,7 @@ export class PlanController {
           };
 
           for (let day = 1; day <= 31; day++) {
-            converted[`d${day}`] = normalizeInteger((p as any)[`d${day}`]);
+            converted[`d${day}` as DayKey] = normalizeInteger(p[`d${day}` as DayKey]);
           }
 
           plantConvert.push(converted);

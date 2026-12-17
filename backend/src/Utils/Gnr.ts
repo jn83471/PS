@@ -1,10 +1,10 @@
 export const normalizes = (text: string) => {
     return text.replace(/\\+/g, "\\");
 };
-export const withTimeout = (promise: Promise<any>, ms: number) => {
+export const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> => {
     return Promise.race([
         promise,
-        new Promise((_, reject) =>
+        new Promise<never>((_, reject) =>
             setTimeout(() => reject(new Error("Timeout")), ms)
         ),
     ]);

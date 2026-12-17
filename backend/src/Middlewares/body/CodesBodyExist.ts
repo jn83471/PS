@@ -11,7 +11,7 @@ declare global{
     }
 }
 
-export const CodeBodyExist:any = async (req: Request, res: Response, next: NextFunction) => {
+export const CodeBodyExist = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if(req.User.PlantId!=null){
             return next()

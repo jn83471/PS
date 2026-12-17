@@ -6,7 +6,7 @@ import { Codes } from "../Models/Index";
 import { encrypt } from "../Utils/crypto";
 
 export class CodeController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
 
         const codes = await Codes.findAll({
             where: {
@@ -19,13 +19,13 @@ export class CodeController {
             const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
             return res.status(401).json({ error: error.message })
         }*/
-    static Show: any = async (req: Request, res: Response) => {
+    static Show = async (req: Request, res: Response) => {
         if (!req.plants.status) {
             return res.status(404).send('Ya no se encuentra esta planta')
         }
         return res.json(req.plants)
     }
-    static Create: any = async (req: Request, res: Response) => {
+    static Create = async (req: Request, res: Response) => {
         try {
             const { name, key, server, db,fgsServer,fgsdb } = req.body
 
@@ -39,7 +39,7 @@ export class CodeController {
         }
 
     }
-    static Update: any = async (req: Request, res: Response) => {
+    static Update = async (req: Request, res: Response) => {
         try {
             const { PlantId } = req.params
             const { name, parkings, type } = req.body
@@ -72,7 +72,7 @@ export class CodeController {
             return res.status(500).send("no se ha podido modificar la planta debido a algun problema")
         }
     }
-    static Delete: any = async (req: Request, res: Response) => {
+    static Delete = async (req: Request, res: Response) => {
         try {
             const { CodeId } = req.params
 

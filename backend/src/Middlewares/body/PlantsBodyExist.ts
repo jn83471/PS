@@ -10,7 +10,7 @@ declare global{
     }
 }
 
-export const PlantsBodyExist:any = async (req: Request, res: Response, next: NextFunction) => {
+export const PlantsBodyExist = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if(req.User.PlantId!=null){
             return next()

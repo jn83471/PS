@@ -5,7 +5,7 @@ import { Codes } from '../../Models/Codes'
 
 
 
-export const ValidateCode:any = async (req: Request, res: Response, next: NextFunction) => {
+export const ValidateCode = async (req: Request, res: Response, next: NextFunction) => {
     try {
         
         const { CodesId,defaultCode } = req.params

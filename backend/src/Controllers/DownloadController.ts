@@ -7,7 +7,7 @@ import { encrypt } from "../Utils/crypto";
 import path from "node:path";
 
 export class DownloadController {
-    static Plan: any = async (req: Request, res: Response) => {
+    static Plan = async (req: Request, res: Response) => {
 
         const filePath = path.join(__dirname, '../archives/PlanFormat.xlsx')
 

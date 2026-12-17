@@ -12,7 +12,7 @@ import { formDateHours } from "../../../Utils/GetTimeZone";
 import colors from 'colors'
 
 export class HourByHourTimeController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         const Events = await MachineEvents.findAll({
             include: [
                 {
@@ -31,7 +31,7 @@ export class HourByHourTimeController {
         })
         return res.json({ Events, Times })
     }
-    static Show: any = async (req: Request, res: Response) => {
+    static Show = async (req: Request, res: Response) => {
         const { MachineId } = req.params
         const Events = await MachineEvents.findAll({
             where: [{
@@ -46,7 +46,7 @@ export class HourByHourTimeController {
         })
         return res.json(Events)
     }
-    static Create: any = async (req: Request, res: Response) => {
+    static Create = async (req: Request, res: Response) => {
         const { MachineId } = req.params
         const { Description, End, Start, Type } = req.body
 
@@ -129,7 +129,7 @@ export class HourByHourTimeController {
 
         return res.send("Se ha insertado el evento")
     }
-    static Update: any = async (req: Request, res: Response) => {
+    static Update = async (req: Request, res: Response) => {
         const { Description, End, Start, Type } = req.body
         if (req.machines.id != req.MachineEvents.MachinesId) {
             const error = new Error('Los criterios no coinciden.')
@@ -220,7 +220,7 @@ export class HourByHourTimeController {
 
         return res.send("Se ha modificado el evento")
     }
-    static Delete: any = async (req: Request, res: Response) => {
+    static Delete = async (req: Request, res: Response) => {
         await MachineEvents.destroy({
             where: {
                 id: req.MachineEvents.id

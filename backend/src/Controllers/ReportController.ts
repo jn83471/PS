@@ -278,7 +278,7 @@ export class ReportController {
    *
    * GET /api/report/follow-up?fecha=2026-12-07
    */
-  static FollowUp: any = async (req: Request, res: Response) => {
+  static FollowUp = async (req: Request, res: Response) => {
     try {
       const fechaValue =
         req.params?.fecha || req.body?.fecha || req.query?.fecha;
@@ -1045,7 +1045,7 @@ export class ReportController {
    * shift=1             opcional
    * expectedCount=259
    */
-  static FollowUpDetails: any = async (req: Request, res: Response) => {
+  static FollowUpDetails = async (req: Request, res: Response) => {
     try {
       const fecha = String(req.query?.fecha ?? "").trim();
 
@@ -1862,7 +1862,7 @@ export class ReportController {
    * Este método se conserva para no modificar
    * el comportamiento actual de /report/production.
    */
-  static Report: any = async (req: Request, res: Response) => {
+  static Report = async (req: Request, res: Response) => {
     const tenantsGacs: DBConfig[] = [];
 
     const tenantsIGHS: DBConfig[] = [];
@@ -2057,7 +2057,7 @@ export class ReportController {
     });
   };
 
-  static IPD: any = async (req: Request, res: Response) => {
+  static IPD = async (req: Request, res: Response) => {
     const tenantsGacs: DBConfig[] = [];
 
     const tenantsIGHS: DBConfig[] = [];
@@ -2251,7 +2251,7 @@ export class ReportController {
     return res.json(report);
   };
 
-  static IPDByPlant: any = async (req: Request, res: Response) => {
+  static IPDByPlant = async (req: Request, res: Response) => {
     const { Plantid } = req.params;
 
     const tenantsGacs: DBConfig[] = [];

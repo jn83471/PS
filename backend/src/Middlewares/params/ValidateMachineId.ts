@@ -10,7 +10,7 @@ declare global{
     }
 }
 
-export const validateMachineExcist:any = async (req: Request, res: Response, next: NextFunction) => {
+export const validateMachineExcist = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { MachineId } = req.params
         const machine = await Machine.findOne({

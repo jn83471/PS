@@ -1,21 +1,9 @@
-import { faBarsProgress, faBoxOpen, faBus, faCalendarDays, faCancel, faCheck, faCheckCircle, faCircle, faClose, faCreditCard, faDownload, faEdit, faEye, faPlus, faSave, faSeedling, faUser, faVoicemail } from "@fortawesome/free-solid-svg-icons"
+import { faBarsProgress, faBoxOpen, faCancel, faCheck, faCheckCircle, faCircle, faClose, faCreditCard, faDownload, faEdit, faEye, faPlus, faSave, faSeedling, faUser, faVoicemail } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { DataGrid, type GridColDef } from "@mui/x-data-grid"
-import Timeline from "@mui/lab/Timeline"
-import TimelineItem, { timelineItemClasses } from "@mui/lab/TimelineItem"
-import TimelineSeparator from "@mui/lab/TimelineSeparator"
-import TimelineDot from "@mui/lab/TimelineDot"
-import TimelineConnector from "@mui/lab/TimelineConnector"
-import TimelineContent from "@mui/lab/TimelineContent"
-import EmailIcon from '@mui/icons-material/Email';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
-import StorefrontIcon from '@mui/icons-material/Storefront';
+import { type GridColDef } from "@mui/x-data-grid"
 import { toast } from "react-toastify"
 import { Link, useNavigate } from "react-router-dom"
-import type { UrsVerificateFolio } from "../../../types/Urs/UrsRequestFolio"
 import { ursCancelFolio, UrsChangePickUp, UrsGetFolioById } from "../../../../api/Apps/Urs/UrsPriorityApi"
 import { GetUrsRequest } from "../../../../api/Apps/Urs/UrsRequestApi"
 import { useAuthWithApps } from "../../../../hook/useAuth"
@@ -28,8 +16,8 @@ import dayjs from "dayjs"
 import { UrsTimeLine } from "../../../../components/Apps/Urs/UrsTimeLine"
 import { formatDateTimeZone, formDateHours } from "../../../../Utils/Date"
 import { UrsTables } from "../../../../components/Apps/Urs/UrsTables"
-import type { UrsChangeHrs } from "../../../../types/Urs/UrsRequestFolio"
 import { useForm } from "react-hook-form"
+import type { UrsChangeHrs } from "../../../../types/Urs/UrsRequestFolio"
 
 
 type UrsModalDetailsProp = {

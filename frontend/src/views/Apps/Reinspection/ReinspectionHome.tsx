@@ -1,11 +1,8 @@
-import { faBarChart, faBarcode, faBowlFood, faBoxOpen, faCalendarDays, faCheckCircle, faCheckSquare, faClock, faCopy, faCube, faInfoCircle, faLocation, faLocationPin, faQrcode, faRadio, faSquare, faSquareShareNodes, faTable, faTimeline, faTimes, faUser, faVolume } from "@fortawesome/free-solid-svg-icons"
+import { faBarcode, faBoxOpen, faCalendarDays, faCheckCircle, faCheckSquare, faClock, faCopy, faCube, faInfoCircle, faLocation, faLocationPin, faQrcode, faRadio, faUser } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { PieChartTest } from "../../../components/Gnr/PieChartTest"
-import FormControl from "@mui/material/FormControl"
-import InputLabel from "@mui/material/InputLabel"
 import Select from "@mui/material/Select"
 import MenuItem from "@mui/material/MenuItem"
-import Input from "@mui/material/Input"
 import OutlinedInput from "@mui/material/OutlinedInput"
 
 export const ReinspectionHome = () => {

@@ -7,7 +7,7 @@ import { decrypt } from "../../../Utils/crypto";
 import { formatDate, formatDateNow, normalizes, withTimeout } from "../../../Utils/Gnr";
 import { PlanController } from "../../PlanController";
 import { Plants, Users } from "../../../Models/Index";
-import { Smhcas } from "../../../Models/SMHCAS";
+import { Smhcas } from "../../../Models/Smhcas";
 import { PriorityHasProcess, UrsPriority, UrsProcess, UrsRequests, UrsRequestsFolio } from "../../../Models/URS/UrsIndex";
 import { io, uploadDir } from "../../../server";
 import { sendEmail } from "../../../Utils/Emails";
@@ -25,7 +25,7 @@ import sharp from 'sharp';
 import { UrsFolioPictures } from "../../../Models/URS/UrsFolioPictures";
 
 export class UrsRequestFolioController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         const plants = await UrsRequestsFolio.findAll({
             include: [
                 {
@@ -69,13 +69,13 @@ export class UrsRequestFolioController {
         return res.json(plants)
     }
 
-    static Show: any = async (req: Request, res: Response) => {
+    static Show = async (req: Request, res: Response) => {
         if (!req.UrsRequestsFolio) {
             return res.status(404).send('Ya no se encuentra esta requisición')
         }
         return res.json(req.UrsRequestsFolio)
     }
-    static Deteail: any = async (req: Request, res: Response) => {
+    static Deteail = async (req: Request, res: Response) => {
         const { ursFolioDetailId } = req.params
         const machine = await UrsRequestsFolio.findOne({
             where: [
@@ -222,7 +222,7 @@ export class UrsRequestFolioController {
 
         return res.json({ data: machine, results: dt })
     }
-    static Create: any = async (req: Request, res: Response) => {
+    static Create = async (req: Request, res: Response) => {
 
         try {
             /*if (!(req.User.Rols.CreateClients)) {
@@ -252,7 +252,7 @@ export class UrsRequestFolioController {
 
     }
 
-    static ChangePickUp: any = async (req: Request, res: Response) => {
+    static ChangePickUp = async (req: Request, res: Response) => {
 
         try {
             /*if (!(req.User.Rols.CreateClients)) {
@@ -309,7 +309,7 @@ export class UrsRequestFolioController {
 
     }
 
-    static Verify: any = async (req: Request, res: Response) => {
+    static Verify = async (req: Request, res: Response) => {
 
         try {
             const { Verify, ProposedDate } = req.body
@@ -678,7 +678,7 @@ export class UrsRequestFolioController {
         }
 
     }
-    static Cancel: any = async (req: Request, res: Response) => {
+    static Cancel = async (req: Request, res: Response) => {
         try {
             if (req.UrsRequestsFolio.Process == 99) {
                 const error = new Error('Requisición ya cancelada')
@@ -827,7 +827,7 @@ export class UrsRequestFolioController {
         }
     }
 
-    static DownloadAsn: any = async (req: Request, res: Response) => {
+    static DownloadAsn = async (req: Request, res: Response) => {
         try {
 
             //create document

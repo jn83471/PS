@@ -1,8 +1,5 @@
-import { faBox, faBoxesPacking, faUpDown, faUpLong } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
-import ListItemText from "@mui/material/ListItemText";
 import MenuItem from "@mui/material/MenuItem";
 import OutlinedInput from "@mui/material/OutlinedInput";
 import Select, { type SelectChangeEvent } from "@mui/material/Select";
@@ -159,7 +156,7 @@ export const LineMonitor = () => {
     }));
 
     const pieData = Object.values(
-        includedMachines.reduce((acc, item) => {
+        includedMachines.reduce<Record<string, { name: string; y: number }>>((acc, item) => {
 
             const machine = item.LineId.split('-')[0].trim();
 
@@ -176,7 +173,7 @@ export const LineMonitor = () => {
         }, {})
     );
     const pieKmh = Object.values(
-        includedMachines.reduce((acc, item) => {
+        includedMachines.reduce<Record<string, { name: string; y: number }>>((acc, item) => {
 
             const machine = item.LineId.split('-')[0].trim();
 
@@ -193,7 +190,7 @@ export const LineMonitor = () => {
         }, {})
     );
     const pieDefects = Object.values(
-        includedMachines.reduce((acc, item) => {
+        includedMachines.reduce<Record<string, { name: string; y: number }>>((acc, item) => {
 
             const machine = item.LineId.split('-')[0].trim();
 
@@ -413,7 +410,7 @@ export const LineMonitor = () => {
             data: pieDefects
         }]
     };
-    const handleChange = (event: SelectChangeEvent) => {
+    const handleChange = (event: SelectChangeEvent<string[]>) => {
         //setPersonName(event.target.value as string);
         const value = event.target.value;
 
@@ -423,14 +420,14 @@ export const LineMonitor = () => {
                 : value
         );
     };
-    const handleChangePlant = (event: SelectChangeEvent) => {
+    const handleChangePlant = (event: SelectChangeEvent<number>) => {
         setPlant(Number(event.target.value));
     };
 
 
     /* cards*/
     const hourlyData = Object.values(
-        includedMachines.reduce((acc, item) => {
+        includedMachines.reduce<Record<number, { hour: number; total: number }>>((acc, item) => {
             if (!acc[item.HourId]) {
                 acc[item.HourId] = {
                     hour: item.HourId,
@@ -443,16 +440,9 @@ export const LineMonitor = () => {
         }, {})
     ).sort((a, b) => a.hour - b.hour);
 
-    const categories = hourlyData.map(item => `${item.hour}`);
 
-    const seriesCard1 = [
-        {
-            name: 'Producción',
-            data: hourlyData.map(item => item.total)
-        }
-    ];
     const hourlyData2 = Object.values(
-        includedMachines.reduce((acc, item) => {
+        includedMachines.reduce<Record<number, { hour: number; total: number }>>((acc, item) => {
             if (!acc[item.HourId]) {
                 acc[item.HourId] = {
                     hour: item.HourId,
@@ -466,14 +456,9 @@ export const LineMonitor = () => {
     ).sort((a, b) => a.hour - b.hour);
 
 
-    const seriesCard2 = [
-        {
-            name: 'Producción',
-            data: hourlyData2.map(item => item.total)
-        }
-    ];
+
     const hourlyData3 = Object.values(
-        includedMachines.reduce((acc, item) => {
+        includedMachines.reduce<Record<number, { hour: number; total: number }>>((acc, item) => {
             if (!acc[item.HourId]) {
                 acc[item.HourId] = {
                     hour: item.HourId,
@@ -486,13 +471,6 @@ export const LineMonitor = () => {
         }, {})
     ).sort((a, b) => a.hour - b.hour);
 
-
-    const seriesCard3 = [
-        {
-            name: 'Producción',
-            data: hourlyData3.map(item => item.total)
-        }
-    ];
 
     const optionsCard1 = {
         chart: {

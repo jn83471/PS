@@ -9,7 +9,7 @@ declare global{
     }
 }
 
-export const ValidateUserExcist:any = async (req: Request, res: Response, next: NextFunction) => {
+export const ValidateUserExcist = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { UsersId } = req.params
         const user = await Users.findOne({

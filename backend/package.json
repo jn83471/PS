@@ -5,7 +5,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "set TZ=America/Mazatlan&& nodemon src/index.ts",
-    "dev:api": "set TZ=America/Mazatlan&& nodemon src/index.ts --api"
+    "dev:api": "set TZ=America/Mazatlan&& nodemon src/index.ts --api",
+    "db:migrate": "npx sequelize-cli db:migrate"
   },
   "author": "",
   "license": "ISC",

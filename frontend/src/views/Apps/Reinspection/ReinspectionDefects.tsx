@@ -1,4 +1,4 @@
-import { faArrowUp, faBarChart, faDownload, faFileExcel, faSearch } from "@fortawesome/free-solid-svg-icons"
+import { faBarChart, faDownload, faSearch } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import FormControl from "@mui/material/FormControl"
 import InputLabel from "@mui/material/InputLabel"

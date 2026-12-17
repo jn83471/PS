@@ -9,4 +9,9 @@ export const HourByHourSchema = z.object({
 
 export type HourByHour = z.infer<typeof HourByHourSchema>
 
-export type HourByHourForm = Pick<HourByHour, 'Machine' | 'Shift' | 'Plan' >
+export type HourByHourForm = Pick<HourByHour, 'Machine' | 'Shift'> & {
+  Plan: number | string
+  SupervisorMFG: string
+  LiderMFG: string
+  PartNumber: string
+}

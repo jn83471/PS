@@ -11,7 +11,7 @@ declare global{
     }
 }
 
-export const validateClientExcist:any = async (req: Request, res: Response, next: NextFunction) => {
+export const validateClientExcist = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { ClientId } = req.params
         const client = await Clients.findOne({

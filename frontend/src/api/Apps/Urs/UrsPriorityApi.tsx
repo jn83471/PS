@@ -161,7 +161,7 @@ export async function ursCancelFolio({ idFolio }: UrsCancelFolioProp) {
     }
 }
 
-export async function VerificateUrsRequest({ formData, id }: UrsVerificateFolio) {
+export async function VerificateUrsRequest({ formData, id }: { formData: UrsVerificateFolio, id: number }) {
     try {
         const url = `/apps/urs/request/${id}`
         const { data } = await api.post(url, formData)
@@ -173,4 +173,3 @@ export async function VerificateUrsRequest({ formData, id }: UrsVerificateFolio)
         }
     }
 }
-

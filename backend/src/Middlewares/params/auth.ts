@@ -19,7 +19,7 @@ declare global {
     }
 }
 
-export const autenticate: any = async (req: Request, res: Response, next: NextFunction) => {
+export const autenticate = async (req: Request, res: Response, next: NextFunction) => {
 
     const bearer = req.headers.authorization
     if (!bearer) {
@@ -86,7 +86,7 @@ export const autenticate: any = async (req: Request, res: Response, next: NextFu
     next()
 }
 
-export const autenticateWithApps: any = async (req: Request, res: Response, next: NextFunction) => {
+export const autenticateWithApps = async (req: Request, res: Response, next: NextFunction) => {
 
     const bearer = req.headers.authorization
     if (!bearer) {

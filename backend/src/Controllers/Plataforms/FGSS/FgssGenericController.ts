@@ -10,10 +10,10 @@ import { withTimeout } from "../../../Utils/Gnr";
 import { QueryTypes, Sequelize } from "sequelize";
 
 export class FgssGenericController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         return res.send("fgss")
     }
-    static ParNumberList: any = async (req: Request, res: Response) => {
+    static ParNumberList = async (req: Request, res: Response) => {
 
         const cry = decrypt(req.codes.fgsServer)
 
@@ -34,7 +34,7 @@ export class FgssGenericController {
         const results = await promises
         return res.json(results)
     }
-    static ParNumberListCustomers: any = async (req: Request, res: Response) => {
+    static ParNumberListCustomers = async (req: Request, res: Response) => {
 
         const cry = decrypt(req.codes.fgsServer)
 
@@ -57,7 +57,7 @@ export class FgssGenericController {
         const results = await promises
         return res.json(results)
     }
-    static ParNumberListCustomersCustom: any = async (req: Request, res: Response) => {
+    static ParNumberListCustomersCustom = async (req: Request, res: Response) => {
 
         const cry = decrypt(req.codes.fgsServer)
 

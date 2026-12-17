@@ -7,13 +7,13 @@ import { decrypt } from "../../../Utils/crypto";
 import { formatDate, formatDateNow, normalizes, withTimeout } from "../../../Utils/Gnr";
 import { PlanController } from "../../PlanController";
 import { Plants } from "../../../Models/Index";
-import { Smhcas } from "../../../Models/SMHCAS";
+import { Smhcas } from "../../../Models/Smhcas";
 import { UrsPriority, UrsRequests, UrsRequestsFolio } from "../../../Models/URS/UrsIndex";
 import { io } from "../../../server";
 import { UrsRequestScannHistory } from "../../../Models/URS/UrsRequestScannHistory";
 
 export class UrsRequestController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         try {
             const { ursFolioId } = req.params
             if (req.UrsRequestsFolio.Process == 99) {
@@ -47,7 +47,7 @@ export class UrsRequestController {
 
 
     }
-    static Create: any = async (req: Request, res: Response) => {
+    static Create = async (req: Request, res: Response) => {
         try {
             const { ursFolioId } = req.params
 
@@ -92,7 +92,7 @@ export class UrsRequestController {
         }
 
     }
-    static Update: any = async (req: Request, res: Response) => {
+    static Update = async (req: Request, res: Response) => {
         try {
             const { ursFolioId, UrsRequestId } = req.params
 
@@ -150,7 +150,7 @@ export class UrsRequestController {
         }
 
     }
-    static UpdateMotive: any = async (req: Request, res: Response) => {
+    static UpdateMotive = async (req: Request, res: Response) => {
         try {
             const { ursFolioId, UrsRequestId } = req.params
 
@@ -188,7 +188,7 @@ export class UrsRequestController {
         }
 
     }
-    static Cancel: any = async (req: Request, res: Response) => {
+    static Cancel = async (req: Request, res: Response) => {
         try {
             if (req.UrsRequestsFolio.Process == 99) {
                 const error = new Error('El folio ya ha sido cancelado.')
@@ -235,7 +235,7 @@ export class UrsRequestController {
             return res.status(401).json({ error: errors.message })
         }
     }
-    static ProposedDate: any = async (req: Request, res: Response) => {
+    static ProposedDate = async (req: Request, res: Response) => {
         try {
             if (req.UrsRequestsFolio.Process == 99) {
                 const error = new Error('El folio ya ha sido cancelado.')

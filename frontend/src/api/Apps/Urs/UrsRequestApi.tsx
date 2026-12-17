@@ -1,6 +1,17 @@
 import { isAxiosError } from "axios"
 import api from "../../../lib/axios"
-import type { CreateUsrRequestProduct, UpdateUrsRequestProduct } from "../../../types/Urs/UsrRequestProductForm"
+import type { CreateUsrRequestProduct, UpdateUrsMotive, UpdateUrsRequestProduct } from "../../../types/Urs/UsrRequestProductForm"
+
+type CreateUrsRequestParams = {
+    formData: CreateUsrRequestProduct
+    id: number
+}
+
+type UpdateUrsRequestParams<T> = {
+    formData: T
+    id: number
+    idRequest: number
+}
 
 
 export async function GetUrsRequest(id: number) {
@@ -31,7 +42,7 @@ export async function GetUrsRequestDetails(id: number) {
 
 
 
-export async function CreateUrsRequest({formData,id}: UrsRequestCreateProp) {
+export async function CreateUrsRequest({formData,id}: CreateUrsRequestParams) {
     try {
         const url = `/apps/urs/request/${id}`
         const { data } = await api.post(url,formData)
@@ -43,7 +54,7 @@ export async function CreateUrsRequest({formData,id}: UrsRequestCreateProp) {
         }
     }
 }
-export async function UpdateUrsRequest({formData,id,idRequest}: UrsRequestCreateProp) {
+export async function UpdateUrsRequest({formData,id,idRequest}: UpdateUrsRequestParams<CreateUsrRequestProduct>) {
     try {
         const url = `/apps/urs/request/${id}/${idRequest}`
         const { data } = await api.put(url,formData)
@@ -56,7 +67,7 @@ export async function UpdateUrsRequest({formData,id,idRequest}: UrsRequestCreate
     }
 }
 
-export async function UpdateUrsRequestMotive({formData,id,idRequest}: UrsRequestCreateProp) {
+export async function UpdateUrsRequestMotive({formData,id,idRequest}: UpdateUrsRequestParams<UpdateUrsMotive>) {
     try {
         const url = `/apps/urs/request/${id}/${idRequest}/motive`
         const { data } = await api.put(url,formData)
@@ -105,4 +116,3 @@ export async function UpdateProposedDateUrsRequest({formData,id,idRequest}: Upda
         }
     }
 }
-

@@ -15,7 +15,7 @@ import { EmailsToSend } from "../../../Models/EmailsToSend";
 import { Plants } from "../../../Models/Plants";
 
 export class UrsScannController {
-    static ScannHistory: any = async (req: Request, res: Response) => {
+    static ScannHistory = async (req: Request, res: Response) => {
         try {
             const { ursFolioId } = req.params
             if (req.UrsRequestsFolio.Process == 99) {
@@ -61,7 +61,7 @@ export class UrsScannController {
         }
         return texto;
     }
-    static Scann: any = async (req: Request, res: Response) => {
+    static Scann = async (req: Request, res: Response) => {
         try {
 
             let { Process, Box } = req.body

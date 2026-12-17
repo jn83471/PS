@@ -110,7 +110,7 @@ export class HourByHourController {
             }
         ]
     }
-    static Details: any = async (req: Request, res: Response) => {
+    static Details = async (req: Request, res: Response) => {
         const { Plan, Shift, Machine: MachineId } = req.body
         let tCicle = 0
         let rciclo = 0
@@ -245,7 +245,7 @@ Me.tbCiclo.Text = tciclo*/
         })
     }
 
-    static Events: any = async (req: Request, res: Response) => {
+    static Events = async (req: Request, res: Response) => {
         return res.json(req.body)
     }
 

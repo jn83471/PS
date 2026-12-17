@@ -7,12 +7,12 @@ import { decrypt } from "../../../Utils/crypto";
 import { formatDate, formatDateNow, normalizes, withTimeout } from "../../../Utils/Gnr";
 import { PlanController } from "../../PlanController";
 import { Plants } from "../../../Models/Index";
-import { Smhcas } from "../../../Models/SMHCAS";
+import { Smhcas } from "../../../Models/Smhcas";
 import { UrsPriority, UrsRequestsFolio } from "../../../Models/URS/UrsIndex";
 import { io } from "../../../server";
 
 export class UrsCatalogController {
-    static Catalog: any = async (req: Request, res: Response) => {
+    static Catalog = async (req: Request, res: Response) => {
         try {
             const codes = await Codes.findAll({
                 where: {

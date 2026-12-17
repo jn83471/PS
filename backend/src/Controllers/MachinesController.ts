@@ -8,7 +8,7 @@ import { Op } from "sequelize";
 
 
 export class MachinesController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         if (req.User.PlantId != null) {
             const machine = await Machine.findAll({
                 where: {
@@ -37,13 +37,13 @@ export class MachinesController {
 
         return res.json(machine)
     }
-    static Show: any = async (req: Request, res: Response) => {
+    static Show = async (req: Request, res: Response) => {
         if (!req.machines.status) {
             return res.status(404).send('Ya no se encuentra esta mauina')
         }
         return res.json(req.machines)
     }
-    static Create: any = async (req: Request, res: Response) => {
+    static Create = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.changeLayoutMachines)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
@@ -92,7 +92,7 @@ export class MachinesController {
         }
 
     }
-    static Update: any = async (req: Request, res: Response) => {
+    static Update = async (req: Request, res: Response) => {
         try {
             const { MachineId } = req.params
             const { CodesId, machineCode, ClientsId } = req.body
@@ -151,7 +151,7 @@ export class MachinesController {
             return res.status(500).send("no se ha podido modificar la maquina debido a algun problema")
         }
     }
-    static Delete: any = async (req: Request, res: Response) => {
+    static Delete = async (req: Request, res: Response) => {
         try {
             if (!(req.User.Rols.changeLayoutMachines)) {
                 const error = new Error('No se cuenta con los permisos para esta accion en este usuario')

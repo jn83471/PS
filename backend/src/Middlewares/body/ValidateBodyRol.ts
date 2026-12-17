@@ -4,7 +4,7 @@ import { Machine } from '../../Models/Machine'
 import { Rols } from '../../Models/Rols'
 
 
-export const ValidateBodyRol:any = async (req: Request, res: Response, next: NextFunction) => {
+export const ValidateBodyRol = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { RolId } = req.body
         const rol = await Rols.findOne({

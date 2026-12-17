@@ -8,7 +8,7 @@ import { withTimeout } from "../../../Utils/Gnr";
 import { QueryTypes, Sequelize } from "sequelize";
 
 export class DbcController {
-    static Index: any = async (req: Request, res: Response) => {
+    static Index = async (req: Request, res: Response) => {
         return res.json({ message: "DBC Index" });
     }
     // ======================================================
@@ -38,7 +38,7 @@ export class DbcController {
 // - Utiliza la planta del usuario autenticado.
 // ======================================================
 
-static GetBoxInfo: any = async (
+static GetBoxInfo = async (
     req: Request,
     res: Response
 ) => {
@@ -278,7 +278,7 @@ static GetBoxInfo: any = async (
         });
     }
 };
-    static GetMasters: any = async (req: Request, res: Response) => {
+    static GetMasters = async (req: Request, res: Response) => {
         let tenantsFgss: DBConfig | null = null;
         let Plant: Plants | null = null
         let data = [];

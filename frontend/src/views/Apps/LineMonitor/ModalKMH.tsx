@@ -4,14 +4,14 @@ import { DataGrid, type GridColDef } from '@mui/x-data-grid';
 import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
 import { useMemo, useState } from 'react';
-import { MauiTable } from '../../../components/Gnr/MauiTable';
+import type { LineMonitorResponse } from '../../../api/Apps/LineMonitor/LineMonitorApi';
 
 type ModalKMH = {
     title: string,
     options: any,
     optionspie: any,
     closeEvent: any,
-    data: any,
+    data: LineMonitorResponse,
     plant: number
 }
 export const ModalKMH = ({ title, options, optionspie, closeEvent, data, plant }: ModalKMH) => {
