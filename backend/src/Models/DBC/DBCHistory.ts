@@ -2,7 +2,7 @@ import { DataTypes, Model } from "sequelize";
 import { Users } from "../Users";
 import { sequelize } from "../../config/db";
 
-export class PalletChecked extends Model {
+export class DBCHistory extends Model {
     declare id: number;
     declare PlanCode: string | null;
     declare LblBox: string | null;
@@ -14,7 +14,7 @@ export class PalletChecked extends Model {
     declare updatedAt: Date;
 }
 
-PalletChecked.init(
+DBCHistory.init(
     {
         id: {
             type: DataTypes.INTEGER,
@@ -59,14 +59,15 @@ PalletChecked.init(
     },
     {
         sequelize,
-        modelName: "PalletChecked",
-        tableName: "PalletChecked",
+        modelName: "DBCHistory",
+        tableName: "DBCHistory",
+        schema: "dbo",
         timestamps: true
     }
 );
 
 // Relaciones
-PalletChecked.belongsTo(Users, {
+DBCHistory.belongsTo(Users, {
     foreignKey: "CheckedBy",
     as: "User",
     onUpdate: "CASCADE",
