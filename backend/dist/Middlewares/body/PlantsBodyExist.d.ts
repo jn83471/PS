@@ -1,3 +1,4 @@
+import type { Request, Response, NextFunction } from 'express';
 import { Plants } from '../../Models/Plants';
 declare global {
     namespace Express {
@@ -6,4 +7,4 @@ declare global {
         }
     }
 }
-export declare const PlantsBodyExist: any;
+export declare const PlantsBodyExist: (req: Request, res: Response, next: NextFunction) => Promise<void | Response<any, Record<string, any>>>;

@@ -8,6 +8,7 @@ import { DBConfig, TenantConnection } from "../config/TenantConnection";
 import { decrypt } from "../Utils/crypto";
 import { normalizes, withTimeout } from "../Utils/Gnr";
 import { formatDateUTCFromDate } from "../Utils/GetTimeZone";
+import { TimePlanAction } from "../Models/HourByHour/MachineTimePlanAction";
 
 // ============================================================
 // FUNCIONES AUXILIARES
@@ -1197,8 +1198,27 @@ export class PlanController {
         ],
       },
     });
+    const actions=await TimePlanAction.findOne({
+      where: {
+        MachinesId: machineId,
+        [Op.and]: [
+          Sequelize.where(
+            Sequelize.fn("YEAR", Sequelize.col("createdAt")),
+            Sequelize.fn("YEAR", Sequelize.fn("GETDATE")),
+          ),
+          Sequelize.where(
+            Sequelize.fn("MONTH", Sequelize.col("createdAt")),
+            Sequelize.fn("MONTH", Sequelize.fn("GETDATE")),
+          ),
+           Sequelize.where(
+            Sequelize.fn("DAY", Sequelize.col("createdAt")),
+            Sequelize.fn("DAY", Sequelize.fn("GETDATE")),
+          ),
+        ],
+      },
+    });
 
-    return res.json(partNumbers);
+    return res.json({partNumbers, actions});
   };
 
   // ==========================================================

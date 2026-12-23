@@ -14,7 +14,7 @@ UrsRequestsFolio.init({
         allowNull: false
     },
     Qty: {
-        type: sequelize_1.DataTypes.TINYINT,
+        type: sequelize_1.DataTypes.INTEGER,
         allowNull: false,
         defaultValue: 0
     },
@@ -39,7 +39,15 @@ UrsRequestsFolio.init({
         type: sequelize_1.DataTypes.INTEGER,
         allowNull: true
     },
+    FinishUserSMTSBy: {
+        type: sequelize_1.DataTypes.INTEGER,
+        allowNull: true
+    },
     RecibedUserBy: {
+        type: sequelize_1.DataTypes.INTEGER,
+        allowNull: true
+    },
+    ClosedUserId: {
         type: sequelize_1.DataTypes.INTEGER,
         allowNull: true
     },
@@ -53,6 +61,10 @@ UrsRequestsFolio.init({
         allowNull: false
     },
     DeliveryDay: {
+        type: sequelize_1.DataTypes.DATE,
+        allowNull: true
+    },
+    FinishUserSMTSDate: {
         type: sequelize_1.DataTypes.DATE,
         allowNull: true
     },
@@ -70,6 +82,18 @@ UrsRequestsFolio.init({
     },
     UrsPriorityId: {
         type: sequelize_1.DataTypes.INTEGER,
+        allowNull: false
+    },
+    SMTSLastVerificationUser: {
+        type: sequelize_1.DataTypes.INTEGER,
+        allowNull: true
+    },
+    SMTSLastVerification: {
+        type: sequelize_1.DataTypes.DATE,
+        allowNull: true
+    },
+    hrs: {
+        type: sequelize_1.DataTypes.DATE,
         allowNull: false
     },
 }, {

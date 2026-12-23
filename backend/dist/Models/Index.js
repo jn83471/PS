@@ -65,12 +65,15 @@ Apps_1.Apps.hasMany(AppsPermision_1.AppsPermision, {
     as: "AppsPermision"
 });
 UserHasPermisions_1.UserHasPermisions.belongsTo(Users_1.Users, { foreignKey: "UserId", as: "Users" });
-Users_1.Users.hasMany(AppsPermision_1.AppsPermision, {
+Users_1.Users.hasMany(UserHasPermisions_1.UserHasPermisions, {
     foreignKey: "UserId",
     as: "UserHasPermisions"
 });
-UserHasPermisions_1.UserHasPermisions.belongsTo(Apps_1.Apps, { foreignKey: "AppsPermisionId", as: "Apps" });
-Apps_1.Apps.hasMany(AppsPermision_1.AppsPermision, {
+UserHasPermisions_1.UserHasPermisions.belongsTo(AppsPermision_1.AppsPermision, {
+    foreignKey: "AppsPermisionId",
+    as: "AppsPermision"
+});
+AppsPermision_1.AppsPermision.hasMany(UserHasPermisions_1.UserHasPermisions, {
     foreignKey: "AppsPermisionId",
     as: "UserHasPermisions"
 });

@@ -34,10 +34,20 @@ class PlantsController {
         });
         return res.json(plants);
     };
-    /*if (!(req.User.Rols.CreatePlants)) {
-            const error = new Error('No se cuenta con los permisos para esta accion en este usuario')
-            return res.status(401).json({ error: error.message })
-        }*/
+    static GetAllPlants = async (req, res) => {
+        const plants = await Plants_1.Plants.findAll({
+            where: {
+                status: true
+            },
+            include: [
+                {
+                    model: Codes_1.Codes,
+                    as: "Code"
+                }
+            ]
+        });
+        return res.json(plants);
+    };
     static Show = async (req, res) => {
         if (!req.plants.status) {
             return res.status(404).send('Ya no se encuentra esta planta');

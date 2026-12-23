@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.formatDateNow = exports.formatDate = exports.withTimeout = exports.normalizes = void 0;
+exports.timeToMinutes = exports.formatDateNow = exports.formatDate = exports.withTimeout = exports.normalizes = void 0;
 const normalizes = (text) => {
     return text.replace(/\\+/g, "\\");
 };
@@ -35,4 +35,12 @@ const formatDateNow = (date = new Date()) => {
     ].join('-');*/
 };
 exports.formatDateNow = formatDateNow;
+const timeToMinutes = (time) => {
+    const cleanTime = time.split('.')[0]; // quita microsegundos
+    const [hours, minutes, seconds] = cleanTime
+        .split(':')
+        .map(Number);
+    return hours * 60 + minutes + (seconds / 60);
+};
+exports.timeToMinutes = timeToMinutes;
 //# sourceMappingURL=Gnr.js.map

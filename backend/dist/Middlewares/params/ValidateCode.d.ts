@@ -1,1 +1,2 @@
-export declare const ValidateCode: any;
+import type { Request, Response, NextFunction } from 'express';
+export declare const ValidateCode: (req: Request, res: Response, next: NextFunction) => Promise<void | Response<any, Record<string, any>>>;

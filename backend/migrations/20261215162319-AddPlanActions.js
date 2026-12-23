@@ -2,7 +2,7 @@
 
 /** @type {import('sequelize-cli').Migration} */
 const table = {
-  tableName: "MachineTimePlanAction",
+  tableName: "TimePlanAction",
   schema: "dbo"
 };
 

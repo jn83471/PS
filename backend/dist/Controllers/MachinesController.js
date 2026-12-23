@@ -57,7 +57,7 @@ class MachinesController {
             const ValidateName = await Index_1.Machine.findOne({
                 where: [
                     {
-                        machineCode: machineCode,
+                        machineCode: machineCode.toUpperCase(),
                         status: true
                     }
                 ]
@@ -69,7 +69,7 @@ class MachinesController {
             const plant = await Index_1.Machine.create({
                 PlantId,
                 CodesId,
-                machineCode,
+                machineCode: machineCode.toUpperCase(),
                 ClientsId,
                 status: true
             });
@@ -87,7 +87,6 @@ class MachinesController {
             return res.send("Se ha generado la maquina");
         }
         catch (error) {
-            console.log(error.message);
             return res.status(500).send("no se ha podido generar la maquina debido a algun problema");
         }
     };
@@ -109,7 +108,7 @@ class MachinesController {
             const ValidateName = await Index_1.Machine.findOne({
                 where: [
                     {
-                        machineCode: machineCode,
+                        machineCode: machineCode.toUpperCase(),
                         status: true,
                         id: {
                             [sequelize_1.Op.ne]: MachineId
@@ -147,7 +146,6 @@ class MachinesController {
             return res.send("Se ha modificado la maquina");
         }
         catch (error) {
-            console.log(error.message);
             return res.status(500).send("no se ha podido modificar la maquina debido a algun problema");
         }
     };
@@ -188,7 +186,6 @@ class MachinesController {
             return res.send("Se ha eliminado la maquina");
         }
         catch (error) {
-            console.log(error.message);
             return res.status(500).send("no se ha podido modificar la maquina debido a algun problema");
         }
     };

@@ -1,1 +1,2 @@
-export declare const ValidateBodyDepartament: any;
+import type { Request, Response, NextFunction } from 'express';
+export declare const ValidateBodyDepartament: (req: Request, res: Response, next: NextFunction) => Promise<void | Response<any, Record<string, any>>>;

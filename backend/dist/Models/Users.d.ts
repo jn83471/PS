@@ -14,4 +14,5 @@ export declare class Users extends Model {
     Plants?: Plants;
     Rols?: Rols;
     UserHasPermisions?: UserHasPermisions[] | null;
+    TimeZone: number;
 }

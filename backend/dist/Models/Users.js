@@ -33,9 +33,23 @@ Users.init({
         type: sequelize_1.DataTypes.INTEGER,
         allowNull: false
     },
+    UrsProcessId: {
+        type: sequelize_1.DataTypes.INTEGER,
+        allowNull: true
+    },
     PlantId: {
         type: sequelize_1.DataTypes.INTEGER,
         allowNull: true
+    },
+    Lang: {
+        type: sequelize_1.DataTypes.TINYINT,
+        allowNull: false,
+        defaultValue: 1
+    },
+    TimeZone: {
+        type: sequelize_1.DataTypes.TINYINT,
+        allowNull: false,
+        defaultValue: 1
     },
     status: {
         type: sequelize_1.DataTypes.BOOLEAN,
@@ -46,4 +60,9 @@ Users.init({
     sequelize: db_1.sequelize,
     modelName: "Users"
 });
+/*Lang:{
+        type: Sequelize.TINYINT,
+        allowNull: false,
+        defaultValue: 1
+      },*/
 //# sourceMappingURL=Users.js.map

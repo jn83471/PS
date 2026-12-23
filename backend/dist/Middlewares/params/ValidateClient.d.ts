@@ -1,3 +1,4 @@
+import type { Request, Response, NextFunction } from 'express';
 import { Clients } from '../../Models/Client';
 declare global {
     namespace Express {
@@ -6,4 +7,4 @@ declare global {
         }
     }
 }
-export declare const validateClientExcist: any;
+export declare const validateClientExcist: (req: Request, res: Response, next: NextFunction) => Promise<void | Response<any, Record<string, any>>>;

@@ -24,10 +24,18 @@ const ReportRoutes_1 = __importDefault(require("./routes/ReportRoutes"));
 const ClientRoutes_1 = __importDefault(require("./routes/ClientRoutes"));
 const DownloadRoutes_1 = __importDefault(require("./routes/DownloadRoutes"));
 const PlanRoutes_1 = __importDefault(require("./routes/PlanRoutes"));
+//HourByhOUR
+const HourByHourRoutes_1 = __importDefault(require("./routes/Apps/HourXHour/HourByHourRoutes"));
+const hourByHourTimeRoutes_1 = __importDefault(require("./routes/Apps/HourXHour/hourByHourTimeRoutes"));
 const LineMonitorRoutes_1 = __importDefault(require("./routes/Apps/LineMonitor/LineMonitorRoutes"));
-const fgssRoutes_1 = __importDefault(require("./routes/PLataforms/fgssRoutes"));
+const FgssRoutes_1 = __importDefault(require("./routes/PLataforms/FgssRoutes"));
+//urs
 const UrsRequestFolioController_1 = __importDefault(require("./routes/Apps/Urs/Folio/UrsRequestFolioController"));
 const UrsPriority_1 = __importDefault(require("./routes/Apps/Urs/Folio/UrsPriority"));
+const UrsCatalog_1 = __importDefault(require("./routes/Apps/Urs/Folio/UrsCatalog"));
+const UrsRequest_1 = __importDefault(require("./routes/Apps/Urs/Folio/UrsRequest"));
+const UrsScannRoutes_1 = __importDefault(require("./routes/Apps/Urs/Scann/UrsScannRoutes"));
+const DbcRoutes_1 = __importDefault(require("./routes/Apps/Dbc/DbcRoutes"));
 dotenv_1.default.config();
 const app = (0, express_1.default)();
 const uploadsPath = node_path_1.default.join(__dirname, "../uploads");
@@ -68,6 +76,9 @@ exports.io.on("connection", (socket) => {
         socket.join(roomName);
         console.log(`Socket ${socket.id} unido al room ${roomName}`);
     });
+    socket.on("disconnect", (reason) => {
+        console.log(`Socket ${socket.id} desconectado. Razón: ${reason}`);
+    });
 });
 /*app.use('/api/proyects',projectRouter)*/
 app.use('/api/auth', AuthRoutes_1.default);
@@ -79,12 +90,19 @@ app.use('/api/client', ClientRoutes_1.default);
 app.use('/api/download', DownloadRoutes_1.default);
 app.use('/api/plan', PlanRoutes_1.default);
 //Plataforms
-app.use("/api/fgss", fgssRoutes_1.default);
+app.use("/api/fgss", FgssRoutes_1.default);
 /* Apps */
 //Line Monitor
 app.use('/api/apps/linemonitor', LineMonitorRoutes_1.default);
+//HOUR X HOUR
+app.use('/api/apps/HourByHour', HourByHourRoutes_1.default);
+app.use('/api/apps/HourByHour/Time', hourByHourTimeRoutes_1.default);
 //urs
 app.use('/api/apps/urs/folios', UrsRequestFolioController_1.default);
 app.use('/api/apps/urs/priority', UrsPriority_1.default);
+app.use('/api/apps/urs/catalog', UrsCatalog_1.default);
+app.use('/api/apps/urs/request', UrsRequest_1.default);
+app.use('/api/apps/urs/scann', UrsScannRoutes_1.default);
+app.use('/api/apps/dbc', DbcRoutes_1.default);
 exports.default = httpServer;
 //# sourceMappingURL=server.js.map
