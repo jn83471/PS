@@ -70,7 +70,7 @@ export class GetBoxChecksController {
             ON P.master_sno = M.MASTER_SNO
 
         LEFT JOIN dbo.VW_Shipments AS S
-            ON M.SHIPMENT_ID = S.shipment_id
+            ON M.SHIPMENT_ID = S.shipment_id AND S.RET_FLAG IS NULL
 
         LEFT JOIN dbo.VW_Box_lbl_info_picture AS B
             ON P.pallet_sno = B.pallet_sno

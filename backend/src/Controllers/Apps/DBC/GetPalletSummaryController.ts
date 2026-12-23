@@ -104,6 +104,7 @@ export class GetPalletSummaryController {
             OR M.MASTER_SNO LIKE :SearchPattern
             OR P.pallet_sno LIKE :SearchPattern
           )
+          AND S.RET_FLAG IS NULL
 
         GROUP BY
             S.shipment_id,
@@ -175,6 +176,7 @@ export class GetPalletSummaryController {
               OR M.MASTER_SNO LIKE :SearchPattern
               OR P.pallet_sno LIKE :SearchPattern
             )
+              AND S.RET_FLAG IS NULL
 
           GROUP BY
               S.shipment_id,

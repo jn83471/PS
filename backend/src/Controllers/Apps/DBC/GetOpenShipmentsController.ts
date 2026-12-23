@@ -64,6 +64,7 @@ export class GetOpenShipmentsController {
                 :Search = ''
                 OR ASN LIKE :SearchPattern
               )
+          AND RET_FLAG IS NULL
 
         ORDER BY
             StartPackDTM DESC,
@@ -106,7 +107,8 @@ export class GetOpenShipmentsController {
           AND (
                 :Search = ''
                 OR ASN LIKE :SearchPattern
-              );
+              )
+          AND RET_FLAG IS NULL;
       `;
 
       const countResult = await withTimeout(

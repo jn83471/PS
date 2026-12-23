@@ -2,9 +2,9 @@ import {  type IconDefinition } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 
 type HourByHourCardProp={
-    value:number,
+    value:number | string,
     icon: IconDefinition,
-    title,
+    title: string,
     border: string,
     backGround: string,
     textColor: string,
@@ -22,7 +22,7 @@ export const HourByHourCard = ({value,icon,title,border,backGround,textColor,def
                 <div className={`${textColor} text-lg`}>
                     {title}
                 </div>
-                <div className={`${(((value??0)<0 && !defects) || (defects && (value??0)>0))? "text-red-500" : ""} font-bold text-2xl`}>
+                <div className={`${((Number(value??0)<0 && !defects) || (defects && Number(value??0)>0))? "text-red-500" : ""} font-bold text-2xl`}>
                     {value??0}
                 </div>
             </div>

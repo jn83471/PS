@@ -1,9 +1,9 @@
-import { faArchive, faBagShopping, faBarChart, faBarsProgress, faBoxes, faBullseye, faCalculator, faCalendarDays, faClock, faEraser, faGear, faPieChart, faSave, faWarning } from "@fortawesome/free-solid-svg-icons"
+import { faArchive, faBagShopping, faBarChart, faBarsProgress, faBoxes, faBullseye, faCalculator, faCalendarDays, faClock, faEraser, faGear, faPieChart, faWarning } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import OutlinedInput from "@mui/material/OutlinedInput"
 import { LineGraphTest } from "../../../components/Gnr/LineGraphTest"
 import { CustomSelect } from "./CustomSelect"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { GetMachines } from "../../../api/MachineApis"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { GetPartNumberMachine } from "../../../api/PlanApi"
@@ -51,8 +51,8 @@ export const HourXHour = () => {
 
 
 
-  const { register, handleSubmit, setValue, getValues, watch, formState: { errors } } = useForm({ defaultValues: initialValues })
-  const { Shift, SupervisorMFG, LiderMFG, Machine, PartNumber, Plan } = watch()
+  const { handleSubmit, setValue, control } = useForm<HourByHourForm>({ defaultValues: initialValues })
+  const { Shift, SupervisorMFG, LiderMFG, Machine, PartNumber, Plan } = useWatch({ control })
 
 
   const Machines = useQuery({
@@ -469,14 +469,14 @@ export const HourXHour = () => {
                         <td className="text-white">{info.info.reduce((acum, element) => acum + element.byHour, 0)}</td>
                         <td></td>
                         <td className="text-white">{info.data.reduce((acum, element) => acum + element.Qty, 0)}</td>
-                        {Array.from({ length: 7 }).map(() => (
-                          <td className="px-6 py-4 whitespace-nowrap">
+                        {Array.from({ length: 7 }).map((_, index) => (
+                          <td key={index} className="px-6 py-4 whitespace-nowrap">
                             <div className="h-4 bg-blue-300/20 rounded w-3/4" />
                           </td>))}
 
                       </>
-                      : Array.from({ length: 11 }).map(() => (
-                        <td className="px-6 py-4 whitespace-nowrap">
+                      : Array.from({ length: 11 }).map((_, index) => (
+                        <td key={index} className="px-6 py-4 whitespace-nowrap">
                           <div className="h-4 bg-blue-300/20 rounded w-3/4" />
                         </td>
                       ))}

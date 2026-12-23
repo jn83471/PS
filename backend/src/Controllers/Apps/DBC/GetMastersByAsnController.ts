@@ -51,7 +51,8 @@ export class GetMastersByAsnController {
             ON M.MASTER_SNO = P.master_sno
 
         WHERE S.ASN = :Asn
-          AND S.ASNOutDTM IS NULL
+          AND S.ASNOutDTM IS NULL 
+          AND S.RET_FLAG IS NULL
 
         ORDER BY
             M.MASTER_SNO,
