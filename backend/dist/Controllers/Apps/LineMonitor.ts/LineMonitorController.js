@@ -8,7 +8,7 @@ const sequelize_1 = require("sequelize");
 const crypto_1 = require("../../../Utils/crypto");
 const Gnr_1 = require("../../../Utils/Gnr");
 const Index_1 = require("../../../Models/Index");
-const SMHCAS_1 = require("../../../Models/SMHCAS");
+const Smhcas_1 = require("../../../Models/Smhcas");
 class LineMonitorController {
     static Index = async (req, res) => {
         try {
@@ -36,7 +36,10 @@ class LineMonitorController {
                     include: [
                         {
                             model: Machine_1.Machine,
-                            as: "Machine"
+                            as: "Machine",
+                            where: {
+                                status: true,
+                            }
                         }
                     ]
                 });
@@ -58,7 +61,10 @@ class LineMonitorController {
                     include: [
                         {
                             model: Machine_1.Machine,
-                            as: "Machine"
+                            as: "Machine",
+                            where: {
+                                status: true,
+                            }
                         }
                     ]
                 });
@@ -78,31 +84,50 @@ class LineMonitorController {
                         attributes: [],
                     }],
             });
+            const serversTentant = [];
             for (let index = 0; index < servers.length; index++) {
                 try {
                     if (servers[index].type == 2) {
                         if (tenantsGacs.filter(x => x.name == servers[index].name).length == 0) {
                             const cry = (0, crypto_1.decrypt)(servers[index].cryServer);
-                            tenantsGacs.push({
-                                name: servers[index].key,
-                                host: cry.split('|')[0],
-                                database: cry.split('|')[1],
-                                username: "tepicsa",
-                                password: "tepsa59$"
-                            });
+                            if (!serversTentant.find(x => x.host == cry.split('|')[0] && x.database == cry.split('|')[1])) {
+                                tenantsGacs.push({
+                                    name: servers[index].key,
+                                    host: cry.split('|')[0],
+                                    database: cry.split('|')[1],
+                                    username: "tepicsa",
+                                    password: "tepsa59$"
+                                });
+                                serversTentant.push({
+                                    name: servers[index].key,
+                                    host: cry.split('|')[0],
+                                    database: cry.split('|')[1],
+                                    username: "tepicsa",
+                                    password: "tepsa59$"
+                                });
+                            }
                         }
                     }
                     else if (servers[index].type == 1) {
                         if (tenantsIGHS.filter(x => x.name == servers[index].name).length == 0) {
                             const cryighs = (0, crypto_1.decrypt)(servers[index].cryServer);
                             const host = (0, Gnr_1.normalizes)(cryighs.split('|')[0]);
-                            tenantsIGHS.push({
-                                name: servers[index].key,
-                                host: `IGHS-ATN-L3-02\\IGHSATNL302`,
-                                database: cryighs.split('|')[1],
-                                username: "LC_USR1",
-                                password: "G8sfxhkM"
-                            });
+                            if (!serversTentant.find(x => x.host == `IGHS-ATN-L3-02\\IGHSATNL302` && x.database == cryighs.split('|')[1])) {
+                                tenantsIGHS.push({
+                                    name: servers[index].key,
+                                    host: `IGHS-ATN-L3-02\\IGHSATNL302`,
+                                    database: cryighs.split('|')[1],
+                                    username: "LC_USR1",
+                                    password: "G8sfxhkM"
+                                });
+                                serversTentant.push({
+                                    name: servers[index].key,
+                                    host: `IGHS-ATN-L3-02\\IGHSATNL302`,
+                                    database: cryighs.split('|')[1],
+                                    username: "tepicsa",
+                                    password: "tepsa59$"
+                                });
+                            }
                         }
                     }
                 }
@@ -110,6 +135,7 @@ class LineMonitorController {
                     console.log(error);
                 }
             }
+            console.log(tenantsGacs);
             const promises = tenantsGacs.map(async (t) => {
                 const conn = await (0, TenantConnection_1.TenantConnection)(t);
                 return (0, Gnr_1.withTimeout)(this.GetKmh(conn, new Date(fecha), shift), 10000 // 3 segundos max
@@ -119,9 +145,14 @@ class LineMonitorController {
             console.log(results);
             const data = [];
             for (let index = 0; index < results.length; index++) {
-                data.push(...results[index]["value"]);
+                if (results[index].status === "fulfilled") {
+                    data.push(...results[index]["value"]);
+                }
+                else {
+                    console.error(`Error processing result at index ${index}:`, results[index]["reason"]);
+                }
             }
-            const smhcas = await SMHCAS_1.Smhcas.findAll();
+            const smhcas = await Smhcas_1.Smhcas.findAll();
             return res.json({ data, plants, smhcas });
         }
         catch (error) {

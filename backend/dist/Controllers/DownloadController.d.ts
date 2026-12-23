@@ -1,3 +1,4 @@
+import type { Request, Response } from "express";
 export declare class DownloadController {
-    static Plan: any;
+    static Plan: (req: Request, res: Response) => Promise<void>;
 }

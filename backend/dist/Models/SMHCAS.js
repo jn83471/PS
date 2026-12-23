@@ -25,4 +25,4 @@ Smhcas.init({
     sequelize: db_1.sequelize,
     modelName: "Smhcas"
 });
-//# sourceMappingURL=SMHCAS.js.map
+//# sourceMappingURL=Smhcas.js.map

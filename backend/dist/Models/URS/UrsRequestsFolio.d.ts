@@ -1,4 +1,5 @@
 import { Model } from "sequelize";
+import { UrsPriority } from "./UrsPriority";
 export declare class UrsRequestsFolio extends Model {
     id: number;
     Qty: number;
@@ -15,4 +16,6 @@ export declare class UrsRequestsFolio extends Model {
     CancelDay: string;
     LastProcessDay: string;
     UrsPriorityId: number;
+    UrsPriority?: UrsPriority;
+    hrs: string;
 }

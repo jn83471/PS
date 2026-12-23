@@ -1,3 +1,4 @@
+import type { Request, Response, NextFunction } from 'express';
 import { Codes } from '../../Models/Codes';
 declare global {
     namespace Express {
@@ -6,4 +7,4 @@ declare global {
         }
     }
 }
-export declare const CodeBodyExist: any;
+export declare const CodeBodyExist: (req: Request, res: Response, next: NextFunction) => Promise<void | Response<any, Record<string, any>>>;

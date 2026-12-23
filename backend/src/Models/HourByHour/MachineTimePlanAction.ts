@@ -32,7 +32,7 @@ export class TimePlanAction extends Model {
 
 TimePlanAction.init(
     {
-        idLine: {
+        id: {
             type: DataTypes.INTEGER,
             autoIncrement: true,
             primaryKey: true,

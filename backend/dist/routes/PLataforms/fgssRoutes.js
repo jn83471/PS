@@ -14,5 +14,6 @@ router.get('/', auth_1.autenticate, FgssGenericController_1.FgssGenericControlle
 router.get('/SewspartNumberList/:CodesId', auth_1.autenticate, ValidateCode_1.ValidateCode, FgssGenericController_1.FgssGenericController.ParNumberList);
 router.get('/SewspartNumberList/:CodesId/:PartNo', auth_1.autenticate, ValidateCode_1.ValidateCode, FgssGenericController_1.FgssGenericController.ParNumberListCustomers);
 /*router.get('/:MachineId',MachinesController.Show)*/
+router.get('/SewspartNumberList/:CodesId/:PartNo/:CustomerPartNumber', auth_1.autenticate, ValidateCode_1.ValidateCode, FgssGenericController_1.FgssGenericController.ParNumberListCustomersCustom);
 exports.default = router;
-//# sourceMappingURL=fgssRoutes.js.map
+//# sourceMappingURL=FgssRoutes.js.map

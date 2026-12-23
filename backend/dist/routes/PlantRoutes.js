@@ -9,6 +9,7 @@ const router = (0, express_1.Router)();
 router.param('MachineId',validateMachineExcist)
 */
 router.get('/', auth_1.autenticate, PlantsController_1.PlantsController.Index);
+router.get('/GetAll', auth_1.autenticate, PlantsController_1.PlantsController.GetAllPlants);
 /*router.get('/:MachineId',MachinesController.Show)*/
 router.post('/', auth_1.autenticate, validation_1.handleInputErrors, PlantsController_1.PlantsController.Create);
 router.put('/:PlantId', auth_1.autenticate, validation_1.handleInputErrors, PlantsController_1.PlantsController.Update);

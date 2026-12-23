@@ -1,4 +1,5 @@
 import { Model } from "sequelize";
+import { Codes } from "./Codes";
 import { Machine } from "./Machine";
 export declare class Plants extends Model {
     id: number;
@@ -8,4 +9,5 @@ export declare class Plants extends Model {
     type: number;
     Machine?: Machine[];
     MONTH?: number;
+    Code?: Codes;
 }

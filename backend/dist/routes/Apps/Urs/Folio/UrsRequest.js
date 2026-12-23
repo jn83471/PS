@@ -1,0 +1,21 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const UrsRequestFolioController_1 = require("../../../../Controllers/Apps/Urs/UrsRequestFolioController");
+const auth_1 = require("../../../../Middlewares/params/auth");
+const UrsRequestController_1 = require("../../../../Controllers/Apps/Urs/UrsRequestController");
+const UrsRequestFolioId_1 = require("../../../../Middlewares/params/Urs/UrsRequestFolioId");
+const UrsRequesrId_1 = require("../../../../Middlewares/params/Urs/UrsRequesrId");
+const router = (0, express_1.Router)();
+router.param("ursFolioId", UrsRequestFolioId_1.validateUrsRequestFolioId);
+router.param("ursRequestId", UrsRequesrId_1.validateUrsRequestId);
+router.param("ursFolioId", UrsRequestFolioId_1.validateUrsRequestFolioId);
+router.get("/:ursFolioId", auth_1.autenticateWithApps, UrsRequestController_1.UrsRequestController.Index);
+router.get("/detail/:ursFolioDetailId", auth_1.autenticateWithApps, UrsRequestFolioController_1.UrsRequestFolioController.Deteail);
+router.post("/:ursFolioId", auth_1.autenticateWithApps, UrsRequestController_1.UrsRequestController.Create);
+router.put("/:ursFolioId/:UrsRequestId", auth_1.autenticateWithApps, UrsRequestController_1.UrsRequestController.Update);
+router.put("/:ursFolioId/:UrsRequestId/motive", auth_1.autenticateWithApps, UrsRequestController_1.UrsRequestController.UpdateMotive);
+router.delete("/:ursFolioId/:ursRequestId", auth_1.autenticateWithApps, UrsRequestController_1.UrsRequestController.Cancel);
+router.put("/:ursFolioId/:ursRequestId/ProposedDate", auth_1.autenticateWithApps, UrsRequestController_1.UrsRequestController.ProposedDate);
+exports.default = router;
+//# sourceMappingURL=UrsRequest.js.map

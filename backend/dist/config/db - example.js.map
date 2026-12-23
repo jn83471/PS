@@ -1,0 +1,1 @@
+{"version":3,"file":"db - example.js","sourceRoot":"","sources":["../../src/config/db - example.ts"],"names":[],"mappings":";;;AAAA,yCAAsC;AAEzB,QAAA,SAAS,GAAG,IAAI,qBAAS,CAAC,EAAE,EAAE,EAAE,EAAE,EAAE,EAAE;IAC/C,IAAI,EAAE,EAAE;IACR,OAAO,EAAE,OAAO;IAChB,cAAc,EAAE;QACZ,OAAO,EAAE;YACL,OAAO,EAAE,KAAK,EAAE,yBAAyB;YACzC,sBAAsB,EAAE,IAAI,CAAC,gBAAgB;SAChD;KACJ;CAEJ,CAAC,CAAC"}
