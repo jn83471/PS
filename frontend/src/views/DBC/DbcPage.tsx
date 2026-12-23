@@ -1,80 +1,41 @@
-import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
+
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
+
+import FilterAltOutlinedIcon from "@mui/icons-material/FilterAltOutlined";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import ClearRoundedIcon from "@mui/icons-material/ClearRounded";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 
 import api from "../../lib/axios";
 import { useAuth } from "../../hook/useAuth";
 
+import { DbcPalletCard, type DbcPallet } from "./Components/DbcPalletCard";
+
 // ======================================================
-// DBC - PANTALLA TEMPORAL DE CONSULTA DE CAJAS
+// DBC - VENTANA PRINCIPAL
 //
 // Funcionalidades:
-// - Consulta de cajas mediante Box_No.
-// - Escaneo automático.
-// - Compatibilidad con escáner Android.
-// - Teclado virtual oculto cuando sea posible.
-// - Enfoque continuo.
-// - Diseño responsivo.
-// - Selección de planta según usuario.
+// - Listado de Pallets de ASN abiertos.
+// - Progreso Correctos / Pendientes.
+// - Filtros desplegables.
+// - Selección de planta.
+// - Filtro ASN.
+// - Búsqueda por Master o Pallet.
+// - Paginación.
+// - Actualización de resultados.
+//
+// Diseño responsivo mediante Tailwind CSS.
 //
 // IMPORTANTE:
-// Esta pantalla únicamente consulta información.
-// No registra Checks en DBCHistory.
+// Esta pantalla no registra Checks.
 // ======================================================
-
-// ======================================================
-// CONFIGURACIÓN DEL ESCÁNER
-// ======================================================
-
-// Ejemplo de código físico: S6YBC9P0XB
-const SCAN_LENGTH = 10;
-
-// Formato provisional basado en las etiquetas probadas.
-const SCAN_PATTERN = /^S[A-Z0-9]{9}$/;
 
 // ======================================================
 // TIPOS
 // ======================================================
-
-type BoxInfo = {
-  message: string;
-  plantId: number;
-
-  box: {
-    serial: string;
-    number: string | null;
-    quantity: number | null;
-    partNumber: string | null;
-    manufacturingPlant: string | null;
-  };
-
-  pallet: {
-    serial: string | null;
-    closeDate: string | null;
-  };
-
-  master: {
-    serial: string | null;
-  };
-
-  shipment: {
-    id: number | null;
-    truckLoadDate: string | null;
-  };
-
-  asn: {
-    number: string | null;
-    status: string;
-    startDate: string | null;
-    endPackDate: string | null;
-    outDate: string | null;
-    originatingPlant: string | null;
-    destination: string | null;
-  };
-
-  hasCompleteRelation: boolean;
-};
 
 type Plant = {
   id: number;
@@ -82,11 +43,43 @@ type Plant = {
   status: boolean;
 };
 
+type OpenShipment = {
+  shipmentId: number;
+  asn: string;
+  status: string;
+  startDate: string | null;
+  originatingPlant: string | null;
+};
+
+type OpenShipmentsResponse = {
+  plantId: number;
+
+  pagination: {
+    totalRecords: number;
+    totalPages: number;
+    currentPage: number;
+    pageSize: number;
+  };
+
+  shipments: OpenShipment[];
+};
+
+type PalletSummaryResponse = {
+  message: string;
+  plantId: number;
+
+  pagination: {
+    totalRecords: number;
+    totalPages: number;
+    currentPage: number;
+    pageSize: number;
+  };
+
+  pallets: DbcPallet[];
+};
+
 // ======================================================
-// CATÁLOGO DE PLANTAS
-//
-// Endpoint existente:
-// GET /api/plant
+// CONSULTAR CATÁLOGO DE PLANTAS
 // ======================================================
 
 async function GetPlants(): Promise<Plant[]> {
@@ -113,6 +106,49 @@ export const DbcPage = () => {
   const hasAssignedPlant = user?.PlantId != null;
 
   // ======================================================
+  // ESTADOS
+  // ======================================================
+
+  const [selectedPlantId, setSelectedPlantId] = useState("");
+
+  const [selectedAsn, setSelectedAsn] = useState("");
+
+  const [searchInput, setSearchInput] = useState("");
+
+  const [appliedSearch, setAppliedSearch] = useState("");
+
+  const [page, setPage] = useState(1);
+
+  const pageSize = 20;
+
+  // ======================================================
+  // CONTROL DE VISIBILIDAD DE FILTROS
+  //
+  // Móvil:
+  // Ocultos inicialmente.
+  //
+  // PC:
+  // Visibles inicialmente.
+  //
+  // El usuario puede abrirlos o cerrarlos
+  // mediante el botón del encabezado.
+  // ======================================================
+
+  const [filtersOpen, setFiltersOpen] = useState<boolean>(() => {
+    if (typeof window === "undefined") {
+      return true;
+    }
+
+    return window.matchMedia("(min-width: 768px)").matches;
+  });
+
+  // ======================================================
+  // PALLET SELECCIONADO
+  // ======================================================
+
+  const [selectedPallet, setSelectedPallet] = useState<DbcPallet | null>(null);
+
+  // ======================================================
   // CATÁLOGO DE PLANTAS
   // ======================================================
 
@@ -129,37 +165,8 @@ export const DbcPage = () => {
   });
 
   const plants = (plantsResponse ?? []).filter(
-    (plant) => plant.status !== false,
+    (plant) => plant.status !== false && plant.id !== 6,
   );
-
-  // ======================================================
-  // ESTADOS
-  // ======================================================
-
-  const [selectedPlantId, setSelectedPlantId] = useState("");
-
-  const [boxCode, setBoxCode] = useState("");
-
-  const [boxInfo, setBoxInfo] = useState<BoxInfo | null>(null);
-
-  const [loading, setLoading] = useState(false);
-
-  const [error, setError] = useState("");
-
-  const [lastScanned, setLastScanned] = useState("");
-
-  // ======================================================
-  // REFERENCIAS
-  // ======================================================
-
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const requestInProgress = useRef(false);
-
-  // Evita mostrar resultados de otra planta.
-  const selectionVersion = useRef(0);
-
-  const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ======================================================
   // PLANTA EFECTIVA
@@ -172,194 +179,189 @@ export const DbcPage = () => {
     : null;
 
   // ======================================================
-  // ENFOQUE DEL ESCÁNER
+  // BODY SEGÚN USUARIO
   // ======================================================
 
-  const focusScanner = () => {
-    if (focusTimer.current) {
-      clearTimeout(focusTimer.current);
+  const getPlantBody = () => {
+    if (hasAssignedPlant) {
+      return {};
     }
 
-    focusTimer.current = setTimeout(() => {
-      if (inputRef.current && !inputRef.current.disabled) {
-        inputRef.current.focus({
-          preventScroll: true,
-        });
-      }
-    }, 100);
+    return {
+      PlantId: effectivePlantId,
+    };
   };
 
   // ======================================================
-  // ENFOQUE INICIAL
+  // CONSULTAR ASN ABIERTOS
   // ======================================================
 
-  useEffect(() => {
-    if (isLoadingUser || isLoadingPlants || effectivePlantId == null) {
-      return;
-    }
+  const {
+    data: shipmentsResponse,
+    isLoading: isLoadingShipments,
+    isError: isShipmentsError,
+  } = useQuery({
+    queryKey: ["DBCOpenShipments", effectivePlantId],
 
-    focusScanner();
+    queryFn: async () => {
+      const { data } = await api.post<OpenShipmentsResponse>(
+        "/apps/dbc/open-shipments",
+        {
+          ...getPlantBody(),
+          Search: "",
+          Page: 1,
+          PageSize: 100,
+        },
+      );
 
-    return () => {
-      if (focusTimer.current) {
-        clearTimeout(focusTimer.current);
-      }
-    };
-  }, [isLoadingUser, isLoadingPlants, effectivePlantId]);
+      return data;
+    },
+
+    enabled: !!user && effectivePlantId != null,
+
+    retry: false,
+
+    staleTime: 30 * 1000,
+  });
+
+  const shipments = shipmentsResponse?.shipments ?? [];
 
   // ======================================================
-  // CAMBIO DE PLANTA
+  // CONSULTAR RESUMEN DE PALLETS
+  // ======================================================
+
+  const effectiveSearch = selectedAsn || appliedSearch;
+
+  const {
+    data: summaryResponse,
+    isLoading: isLoadingSummary,
+    isFetching: isFetchingSummary,
+    isError: isSummaryError,
+    error: summaryError,
+    refetch: refetchSummary,
+  } = useQuery({
+    queryKey: [
+      "DBCPalletSummary",
+      effectivePlantId,
+      effectiveSearch,
+      page,
+      pageSize,
+    ],
+
+    queryFn: async () => {
+      const { data } = await api.post<PalletSummaryResponse>(
+        "/apps/dbc/pallet-summary",
+        {
+          ...getPlantBody(),
+          Search: effectiveSearch,
+          Page: page,
+          PageSize: pageSize,
+        },
+      );
+
+      return data;
+    },
+
+    enabled: !!user && effectivePlantId != null,
+
+    retry: false,
+
+    staleTime: 15 * 1000,
+  });
+
+  const pallets = summaryResponse?.pallets ?? [];
+
+  const pagination = summaryResponse?.pagination;
+
+  // ======================================================
+  // MOSTRAR / OCULTAR FILTROS
+  // ======================================================
+
+  const handleToggleFilters = () => {
+    setFiltersOpen((current) => !current);
+  };
+
+  // ======================================================
+  // CAMBIAR PLANTA
   // ======================================================
 
   const handlePlantChange = (plantId: string) => {
-    selectionVersion.current += 1;
-
     setSelectedPlantId(plantId);
 
-    setBoxCode("");
-    setBoxInfo(null);
-    setError("");
-    setLastScanned("");
+    setSelectedAsn("");
+    setSearchInput("");
+    setAppliedSearch("");
 
-    if (plantId !== "") {
-      focusScanner();
-    }
+    setPage(1);
+    setSelectedPallet(null);
   };
 
   // ======================================================
-  // CONSULTAR CAJA
-  //
-  // Se ejecuta:
-  // 1. Al recibir 10 caracteres válidos.
-  // 2. Al recibir Enter.
-  // 3. Al presionar el botón.
-  //
-  // No registra Checks.
+  // CAMBIAR ASN
   // ======================================================
 
-  const searchBox = async (rawCode: string) => {
-    const code = rawCode.trim().toUpperCase();
+  const handleAsnChange = (asn: string) => {
+    setSelectedAsn(asn);
 
-    if (!code || requestInProgress.current) {
-      return;
-    }
+    setSearchInput("");
+    setAppliedSearch("");
 
-    if (!user) {
-      setError("No fue posible identificar al usuario.");
-      return;
-    }
-
-    if (effectivePlantId == null) {
-      setError("Debes seleccionar una planta.");
-      return;
-    }
-
-    if (!SCAN_PATTERN.test(code)) {
-      setError(
-        "Formato de caja no válido. Se esperan 10 caracteres, comenzando con S.",
-      );
-
-      focusScanner();
-      return;
-    }
-
-    const currentSelectionVersion = selectionVersion.current;
-
-    requestInProgress.current = true;
-
-    setLoading(true);
-    setError("");
-    setBoxInfo(null);
-    setLastScanned(code);
-
-    try {
-      const requestBody = hasAssignedPlant
-        ? {
-            Box: code,
-          }
-        : {
-            Box: code,
-            PlantId: effectivePlantId,
-          };
-
-      const { data } = await api.post<BoxInfo>(
-        "/apps/dbc/box-info",
-        requestBody,
-      );
-
-      // Ignorar resultados si cambió la planta.
-      if (currentSelectionVersion !== selectionVersion.current) {
-        return;
-      }
-
-      setBoxInfo(data);
-    } catch (err: unknown) {
-      if (currentSelectionVersion !== selectionVersion.current) {
-        return;
-      }
-
-      if (axios.isAxiosError(err)) {
-        setError(
-          err.response?.data?.message || "No fue posible consultar la caja.",
-        );
-      } else {
-        setError("Ocurrió un error inesperado.");
-      }
-    } finally {
-      requestInProgress.current = false;
-
-      setLoading(false);
-
-      setBoxCode("");
-
-      focusScanner();
-    }
+    setPage(1);
+    setSelectedPallet(null);
   };
 
   // ======================================================
-  // DETECTAR ESCANEO AUTOMÁTICO
-  // ======================================================
-
-  const handleBoxChange = (event: ChangeEvent<HTMLInputElement>) => {
-    if (requestInProgress.current) {
-      return;
-    }
-
-    const value = event.target.value.toUpperCase();
-
-    setBoxCode(value);
-
-    if (value.length === SCAN_LENGTH && SCAN_PATTERN.test(value)) {
-      void searchBox(value);
-    }
-  };
-
-  // ======================================================
-  // CONSULTA MANUAL O MEDIANTE ENTER
+  // BUSCAR MASTER O PALLET
   // ======================================================
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    void searchBox(boxCode);
+    setSelectedAsn("");
+
+    setAppliedSearch(searchInput.trim());
+
+    setPage(1);
+    setSelectedPallet(null);
   };
 
   // ======================================================
-  // FORMATO DE FECHAS
+  // LIMPIAR FILTROS
   // ======================================================
 
-  const formatDate = (value: string | null) => {
-    if (!value) {
-      return "Sin registro";
-    }
+  const handleClearFilters = () => {
+    setSelectedAsn("");
+    setSearchInput("");
+    setAppliedSearch("");
 
-    const date = new Date(value);
+    setPage(1);
+    setSelectedPallet(null);
+  };
 
-    if (Number.isNaN(date.getTime())) {
-      return "Fecha no válida";
-    }
+  // ======================================================
+  // SELECCIONAR PALLET
+  // ======================================================
 
-    return date.toLocaleString("es-MX");
+  const handleSelectPallet = (pallet: DbcPallet) => {
+    setSelectedPallet(pallet);
+  };
+
+  // ======================================================
+  // PAGINACIÓN
+  // ======================================================
+
+  const handlePreviousPage = () => {
+    setSelectedPallet(null);
+
+    setPage((current) => Math.max(1, current - 1));
+  };
+
+  const handleNextPage = () => {
+    setSelectedPallet(null);
+
+    setPage((current) =>
+      Math.min(pagination?.totalPages ?? current, current + 1),
+    );
   };
 
   // ======================================================
@@ -367,16 +369,22 @@ export const DbcPage = () => {
   // ======================================================
 
   if (isLoadingUser || (user && isLoadingPlants)) {
-    return <div className="dbc-loading">Cargando información...</div>;
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <p className="text-xs text-gray-600 sm:text-sm">
+          Cargando Double Check...
+        </p>
+      </div>
+    );
   }
 
   // ======================================================
-  // ERRORES DE AUTENTICACIÓN
+  // ERROR DE AUTENTICACIÓN
   // ======================================================
 
   if (isUserError || !user) {
     return (
-      <div className="dbc-error">
+      <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
         No fue posible obtener la información del usuario.
       </div>
     );
@@ -384,492 +392,418 @@ export const DbcPage = () => {
 
   if (isPlantsError) {
     return (
-      <div className="dbc-error">
+      <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
         No fue posible cargar el catálogo de plantas.
       </div>
     );
   }
 
   // ======================================================
-  // INTERFAZ
+  // INTERFAZ PRINCIPAL
   // ======================================================
 
   return (
-    <div className="dbc-page">
-      <div className="dbc-container">
+    <main className="min-h-screen bg-gray-100 p-2 text-gray-900 sm:p-5">
+      <div className="mx-auto max-w-7xl">
+        {/* ============================================== */}
         {/* ENCABEZADO */}
+        {/* ============================================== */}
 
-        <header className="dbc-header">
-          <h1>Double Check (DBC)</h1>
+        <header className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-lg font-bold sm:text-2xl">Double Check</h1>
 
-          <p>Consulta de cajas en FGS</p>
-        </header>
-
-        {/* SELECCIÓN DE PLANTA */}
-
-        {!hasAssignedPlant && (
-          <div className="dbc-plant-section">
-            <label htmlFor="dbcPlant">Planta</label>
-
-            <select
-              id="dbcPlant"
-              value={selectedPlantId}
-              onChange={(event) => handlePlantChange(event.target.value)}
-              disabled={loading}
-            >
-              <option value="">Selecciona una planta</option>
-
-              {plants.map((plant) => (
-                <option key={plant.id} value={plant.id}>
-                  {plant.name}
-                </option>
-              ))}
-            </select>
+            <p className="mt-0.5 text-[11px] text-gray-500 sm:mt-1 sm:text-sm">
+              Seguimiento y verificación de cajas por Pallet
+            </p>
           </div>
-        )}
 
-        {/* PLANTA ASIGNADA */}
-
-        {hasAssignedPlant && (
-          <div className="dbc-assigned-plant">
-            <strong>Planta:</strong>{" "}
-            {user.Plants?.name ?? `PlantId ${user.PlantId}`}
-          </div>
-        )}
-
-        {/* FORMULARIO DE ESCANEO */}
-
-        <form onSubmit={handleSearch} className="dbc-scan-form">
-          <label htmlFor="boxCode">Etiqueta de caja</label>
-
-          <input
-            ref={inputRef}
-            id="boxCode"
-            type="text"
-            inputMode="none"
-            value={boxCode}
-            onChange={handleBoxChange}
-            placeholder="Escanea una caja"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            maxLength={SCAN_LENGTH}
-            disabled={loading || effectivePlantId == null}
-            aria-label="Escanear etiqueta de caja"
-          />
+          {/* BOTÓN FILTROS */}
 
           <button
-            type="submit"
-            disabled={loading || !boxCode.trim() || effectivePlantId == null}
+            type="button"
+            onClick={handleToggleFilters}
+            aria-label={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
+            aria-expanded={filtersOpen}
+            aria-controls="dbc-filters"
+            title={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
+            className={`
+              flex
+              h-9
+              w-9
+              shrink-0
+              items-center
+              justify-center
+              rounded-lg
+              border
+              shadow-sm
+              transition-colors
+              focus:outline-none
+              focus:ring-2
+              focus:ring-blue-500
+              sm:h-10
+              sm:w-10
+              ${
+                filtersOpen
+                  ? "border-blue-600 bg-blue-600 text-white"
+                  : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+              }
+            `}
           >
-            {loading ? "Consultando..." : "Consultar caja"}
+            <FilterAltOutlinedIcon fontSize="small" />
           </button>
-        </form>
+        </header>
 
-        {/* ESTADO DE ESCANEO */}
+        {/* ============================================== */}
+        {/* FILTROS OCULTABLES */}
+        {/* ============================================== */}
 
-        <div className="dbc-scanner-status">
-          {loading
-            ? "Procesando lectura..."
-            : effectivePlantId == null
-            ? "Selecciona una planta"
-            : "Escáner listo"}
-        </div>
+        <section
+          id="dbc-filters"
+          hidden={!filtersOpen}
+          className={`
+            mb-3
+            rounded-xl
+            border
+            border-gray-200
+            bg-white
+            p-2.5
+            shadow-sm
+            sm:mb-4
+            sm:p-4
+            ${filtersOpen ? "block" : "hidden"}
+          `}
+        >
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
+            {/* PLANTA */}
 
-        {/* ÚLTIMA CAJA ESCANEADA */}
+            {!hasAssignedPlant ? (
+              <div>
+                <label
+                  htmlFor="dbc-plant"
+                  className="mb-1 block text-[11px] font-semibold text-gray-700 sm:text-xs"
+                >
+                  Planta
+                </label>
 
-        {lastScanned && (
-          <div className="dbc-last-scan">
-            Última lectura: <strong>{lastScanned}</strong>
-          </div>
-        )}
+                <select
+                  id="dbc-plant"
+                  value={selectedPlantId}
+                  onChange={(event) => handlePlantChange(event.target.value)}
+                  className="min-h-9 w-full rounded-lg border border-gray-300 bg-white px-2.5 text-xs sm:min-h-10 sm:px-3 sm:text-sm"
+                >
+                  <option value="">Selecciona una planta</option>
 
-        {/* ERRORES */}
+                  {plants.map((plant) => (
+                    <option key={plant.id} value={plant.id}>
+                      {plant.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-gray-700 sm:text-xs">
+                  Planta
+                </label>
 
-        {error && (
-          <div role="alert" className="dbc-error">
-            {error}
-          </div>
-        )}
+                <div className="flex min-h-9 items-center rounded-lg bg-gray-100 px-2.5 text-xs font-semibold text-gray-700 sm:min-h-10 sm:px-3 sm:text-sm">
+                  {user.Plants?.name ?? `PlantId ${user.PlantId}`}
+                </div>
+              </div>
+            )}
 
-        {/* RESULTADOS */}
+            {/* ASN */}
 
-        {boxInfo && (
-          <div className="dbc-result">
-            <h2>Resultado de la consulta</h2>
+            <div>
+              <label
+                htmlFor="dbc-asn"
+                className="mb-1 block text-[11px] font-semibold text-gray-700 sm:text-xs"
+              >
+                ASN
+              </label>
 
-            <InfoRow label="Caja" value={boxInfo.box.serial} />
+              <select
+                id="dbc-asn"
+                value={selectedAsn}
+                onChange={(event) => handleAsnChange(event.target.value)}
+                disabled={effectivePlantId == null || isLoadingShipments}
+                className="min-h-9 w-full rounded-lg border border-gray-300 bg-white px-2.5 text-xs disabled:bg-gray-100 sm:min-h-10 sm:px-3 sm:text-sm"
+              >
+                <option value="">Todos los ASN</option>
 
-            <InfoRow label="Código impreso" value={boxInfo.box.number} />
-
-            <InfoRow label="Pallet" value={boxInfo.pallet.serial} />
-
-            <InfoRow label="Etiqueta Master" value={boxInfo.master.serial} />
-
-            <InfoRow label="ASN" value={boxInfo.asn.number} />
-
-            <InfoRow label="Shipment ID" value={boxInfo.shipment.id} />
-
-            <InfoRow label="Número de parte" value={boxInfo.box.partNumber} />
-
-            <InfoRow label="Piezas por caja" value={boxInfo.box.quantity} />
-
-            <InfoRow
-              label="Planta de fabricación"
-              value={boxInfo.box.manufacturingPlant}
-            />
-
-            <InfoRow
-              label="Inicio del ASN"
-              value={formatDate(boxInfo.asn.startDate)}
-            />
-
-            <InfoRow
-              label="Salida del ASN"
-              value={formatDate(boxInfo.asn.outDate)}
-            />
-
-            {/* ESTADO ASN */}
-
-            <div
-              className={`dbc-asn-status ${
-                boxInfo.asn.status === "Abierto"
-                  ? "dbc-status-open"
-                  : boxInfo.asn.status === "Cerrado"
-                  ? "dbc-status-closed"
-                  : "dbc-status-unknown"
-              }`}
-            >
-              ASN: {boxInfo.asn.status}
+                {shipments.map((shipment) => (
+                  <option key={shipment.shipmentId} value={shipment.asn}>
+                    {shipment.asn}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            {/* RELACIÓN */}
+            {/* BUSCADOR */}
 
-            <div
-              className={`dbc-relation ${
-                boxInfo.hasCompleteRelation
-                  ? "dbc-relation-ok"
-                  : "dbc-relation-warning"
-              }`}
-            >
-              {boxInfo.hasCompleteRelation
-                ? "Relación Caja → Pallet → Master → ASN completa"
-                : "La relación de la caja está incompleta"}
-            </div>
+            <form onSubmit={handleSearch} className="sm:col-span-2">
+              <label
+                htmlFor="dbc-search"
+                className="mb-1 block text-[11px] font-semibold text-gray-700 sm:text-xs"
+              >
+                Buscar Master o Pallet
+              </label>
+
+              <div className="flex gap-2">
+                <input
+                  id="dbc-search"
+                  type="text"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="Master o Pallet..."
+                  disabled={effectivePlantId == null}
+                  className="min-h-9 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2.5 text-xs disabled:bg-gray-100 sm:min-h-10 sm:px-3 sm:text-sm"
+                />
+
+                {/* BOTÓN BUSCAR */}
+
+                <button
+                  type="submit"
+                  disabled={effectivePlantId == null}
+                  aria-label="Buscar"
+                  title="Buscar"
+                  className="
+                    flex
+                    min-h-9
+                    min-w-9
+                    items-center
+                    justify-center
+                    gap-1.5
+                    rounded-lg
+                    bg-blue-600
+                    px-2.5
+                    text-white
+                    hover:bg-blue-700
+                    disabled:bg-gray-400
+                    sm:min-h-10
+                    sm:px-4
+                  "
+                >
+                  <SearchRoundedIcon fontSize="small" />
+
+                  <span className="hidden text-sm font-semibold sm:inline">
+                    Buscar
+                  </span>
+                </button>
+              </div>
+            </form>
           </div>
+
+          {/* ========================================== */}
+          {/* LIMPIAR FILTROS */}
+          {/* ========================================== */}
+
+          <div className="mt-2.5 flex justify-end sm:mt-3">
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              aria-label="Limpiar filtros"
+              title="Limpiar filtros"
+              className="
+                flex
+                min-h-9
+                min-w-9
+                items-center
+                justify-center
+                gap-1.5
+                rounded-lg
+                border
+                border-gray-300
+                px-2.5
+                text-gray-700
+                hover:bg-gray-50
+                sm:min-h-10
+                sm:px-3
+              "
+            >
+              <ClearRoundedIcon fontSize="small" />
+
+              <span className="hidden text-xs font-semibold sm:inline">
+                Limpiar filtros
+              </span>
+            </button>
+          </div>
+        </section>
+
+        {/* ============================================== */}
+        {/* SIN PLANTA SELECCIONADA */}
+        {/* ============================================== */}
+
+        {effectivePlantId == null ? (
+          <div className="rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-center text-xs text-yellow-800 sm:p-5 sm:text-sm">
+            Selecciona una planta para consultar los Pallets.
+          </div>
+        ) : (
+          <>
+            {/* ========================================== */}
+            {/* ENCABEZADO DEL LISTADO */}
+            {/* ========================================== */}
+
+            <div className="mb-2.5 flex items-center justify-between gap-2 sm:mb-3">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold sm:text-lg">
+                  Pallets disponibles
+                </h2>
+
+                <p className="text-[11px] text-gray-500 sm:text-xs">
+                  ASN abiertos
+                </p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                {/* TOTAL DE PALLETS */}
+
+                <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-gray-700 shadow-sm sm:px-3 sm:text-xs">
+                  {pagination?.totalRecords ?? 0} Pallets
+                </span>
+
+                {/* ====================================== */}
+                {/* ACTUALIZAR FUERA DE LOS FILTROS */}
+                {/* ====================================== */}
+
+                <button
+                  type="button"
+                  onClick={() => void refetchSummary()}
+                  disabled={effectivePlantId == null || isFetchingSummary}
+                  aria-label="Actualizar"
+                  title="Actualizar"
+                  className="
+                    flex
+                    h-9
+                    min-w-9
+                    items-center
+                    justify-center
+                    gap-1.5
+                    rounded-lg
+                    bg-gray-800
+                    px-2
+                    text-white
+                    hover:bg-gray-900
+                    disabled:bg-gray-400
+                    sm:h-10
+                    sm:px-3
+                  "
+                >
+                  <RefreshRoundedIcon
+                    fontSize="small"
+                    className={isFetchingSummary ? "animate-spin" : ""}
+                  />
+
+                  <span className="hidden text-xs font-semibold sm:inline">
+                    {isFetchingSummary ? "Actualizando..." : "Actualizar"}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* ========================================== */}
+            {/* ERRORES */}
+            {/* ========================================== */}
+
+            {isSummaryError && (
+              <div
+                role="alert"
+                className="mb-3 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 sm:p-3 sm:text-sm"
+              >
+                {axios.isAxiosError(summaryError)
+                  ? summaryError.response?.data?.message ??
+                    "No fue posible consultar los Pallets."
+                  : "No fue posible consultar los Pallets."}
+              </div>
+            )}
+
+            {isShipmentsError && (
+              <div className="mb-3 rounded-lg border border-yellow-200 bg-yellow-50 p-2.5 text-[11px] text-yellow-800 sm:p-3 sm:text-xs">
+                No fue posible cargar el selector de ASN. Puedes utilizar el
+                buscador para localizar uno.
+              </div>
+            )}
+
+            {/* ========================================== */}
+            {/* CARGANDO */}
+            {/* ========================================== */}
+
+            {isLoadingSummary ? (
+              <div className="rounded-xl bg-white p-6 text-center text-xs text-gray-500 sm:p-8 sm:text-sm">
+                Consultando Pallets...
+              </div>
+            ) : pallets.length === 0 && !isSummaryError ? (
+              <div className="rounded-xl border border-gray-200 bg-white p-6 text-center sm:p-8">
+                <h3 className="text-sm font-semibold text-gray-700 sm:text-base">
+                  No se encontraron Pallets
+                </h3>
+
+                <p className="mt-2 text-xs text-gray-500 sm:text-sm">
+                  Intenta seleccionar otro ASN o modificar la búsqueda.
+                </p>
+              </div>
+            ) : (
+              /* ======================================== */
+              /* TARJETAS */
+              /* ======================================== */
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4">
+                {pallets.map((pallet) => (
+                  <DbcPalletCard
+                    key={`${pallet.shipmentId}-${pallet.master}-${pallet.pallet}`}
+                    pallet={pallet}
+                    selected={selectedPallet?.pallet === pallet.pallet}
+                    onSelect={handleSelectPallet}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* ========================================== */}
+            {/* PALLET SELECCIONADO */}
+            {/* ========================================== */}
+
+            {selectedPallet && (
+              <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-2.5 text-xs text-blue-900 sm:mt-4 sm:p-3 sm:text-sm">
+                <p className="font-semibold">
+                  Pallet seleccionado: {selectedPallet.pallet}
+                </p>
+              </div>
+            )}
+
+            {/* ========================================== */}
+            {/* PAGINACIÓN */}
+            {/* ========================================== */}
+
+            {pagination && pagination.totalPages > 1 && (
+              <div className="mt-4 flex items-center justify-center gap-2 sm:mt-5 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={handlePreviousPage}
+                  disabled={page <= 1 || isFetchingSummary}
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold disabled:opacity-40 sm:px-4 sm:text-sm"
+                >
+                  Anterior
+                </button>
+
+                <span className="text-[11px] font-semibold text-gray-600 sm:text-sm">
+                  {page} / {pagination.totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={handleNextPage}
+                  disabled={page >= pagination.totalPages || isFetchingSummary}
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold disabled:opacity-40 sm:px-4 sm:text-sm"
+                >
+                  Siguiente
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      {/* ============================================== */}
-      {/* ESTILOS RESPONSIVOS */}
-      {/* ============================================== */}
-
-      <style>
-        {`
-          .dbc-page {
-            min-height: 100%;
-            background: #f5f5f5;
-            padding: 16px;
-            font-family: Arial, sans-serif;
-            color: #111827;
-          }
-
-          .dbc-container {
-            max-width: 700px;
-            margin: 0 auto;
-          }
-
-          .dbc-header {
-            margin-bottom: 16px;
-          }
-
-          .dbc-header h1 {
-            font-size: 24px;
-            font-weight: bold;
-            margin: 0 0 5px;
-          }
-
-          .dbc-header p {
-            font-size: 14px;
-            color: #555;
-            margin: 0;
-          }
-
-          .dbc-plant-section {
-            margin-bottom: 14px;
-          }
-
-          .dbc-plant-section label,
-          .dbc-scan-form label {
-            display: block;
-            font-size: 14px;
-            font-weight: bold;
-            margin-bottom: 6px;
-          }
-
-          .dbc-plant-section select {
-            width: 100%;
-            padding: 12px;
-            font-size: 16px;
-            border: 1px solid #aaa;
-            border-radius: 6px;
-            background: white;
-          }
-
-          .dbc-assigned-plant {
-            padding: 10px;
-            margin-bottom: 14px;
-            background: #e0f2fe;
-            color: #075985;
-            border-radius: 6px;
-            font-size: 14px;
-          }
-
-          .dbc-scan-form {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            margin-bottom: 10px;
-          }
-
-          .dbc-scan-form input {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 12px;
-            font-size: 18px;
-            border: 1px solid #aaa;
-            border-radius: 6px;
-            background: white;
-            color: #111827;
-          }
-
-          .dbc-scan-form input:focus {
-            outline: 2px solid #2563eb;
-            border-color: #2563eb;
-          }
-
-          .dbc-scan-form button {
-            padding: 12px;
-            font-size: 16px;
-            font-weight: bold;
-            background: #2563eb;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-          }
-
-          .dbc-scan-form button:disabled {
-            background: #aaa;
-            cursor: not-allowed;
-          }
-
-          .dbc-scanner-status {
-            padding: 9px;
-            text-align: center;
-            background: #e5e7eb;
-            border-radius: 6px;
-            font-size: 13px;
-            margin-bottom: 10px;
-          }
-
-          .dbc-last-scan {
-            font-size: 13px;
-            margin-bottom: 12px;
-            overflow-wrap: anywhere;
-          }
-
-          .dbc-result {
-            background: white;
-            padding: 16px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-          }
-
-          .dbc-result h2 {
-            font-size: 19px;
-            font-weight: bold;
-            margin-bottom: 12px;
-          }
-
-          .dbc-info-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 9px 0;
-            border-bottom: 1px solid #eee;
-            font-size: 14px;
-          }
-
-          .dbc-info-label {
-            color: #555;
-            font-weight: bold;
-          }
-
-          .dbc-info-value {
-            text-align: right;
-            overflow-wrap: anywhere;
-          }
-
-          .dbc-asn-status,
-          .dbc-relation {
-            margin-top: 12px;
-            padding: 12px;
-            text-align: center;
-            border-radius: 6px;
-            font-weight: bold;
-            font-size: 14px;
-          }
-
-          .dbc-status-open,
-          .dbc-relation-ok {
-            background: #dcfce7;
-            color: #166534;
-          }
-
-          .dbc-status-closed {
-            background: #fee2e2;
-            color: #991b1b;
-          }
-
-          .dbc-status-unknown,
-          .dbc-relation-warning {
-            background: #fef3c7;
-            color: #92400e;
-          }
-
-          .dbc-error {
-            background: #fee2e2;
-            color: #991b1b;
-            padding: 12px;
-            border-radius: 6px;
-            margin-bottom: 12px;
-            font-size: 14px;
-          }
-
-          .dbc-loading {
-            padding: 20px;
-            text-align: center;
-          }
-
-          /* ========================================== */
-          /* ANDROID / PANTALLAS PEQUEÑAS */
-          /* ========================================== */
-
-          @media (max-width: 600px) {
-            .dbc-page {
-              padding: 8px;
-            }
-
-            .dbc-header {
-              margin-bottom: 10px;
-            }
-
-            .dbc-header h1 {
-              font-size: 19px;
-            }
-
-            .dbc-header p {
-              font-size: 12px;
-            }
-
-            .dbc-plant-section {
-              margin-bottom: 10px;
-            }
-
-            .dbc-plant-section label,
-            .dbc-scan-form label {
-              font-size: 12px;
-              margin-bottom: 4px;
-            }
-
-            .dbc-plant-section select {
-              padding: 9px;
-              font-size: 14px;
-            }
-
-            .dbc-assigned-plant {
-              padding: 8px;
-              font-size: 12px;
-              margin-bottom: 10px;
-            }
-
-            .dbc-scan-form {
-              gap: 6px;
-              margin-bottom: 8px;
-            }
-
-            .dbc-scan-form input {
-              padding: 9px;
-              font-size: 16px;
-              min-height: 42px;
-            }
-
-            .dbc-scan-form button {
-              padding: 9px;
-              font-size: 14px;
-              min-height: 42px;
-            }
-
-            .dbc-scanner-status {
-              padding: 7px;
-              font-size: 12px;
-              margin-bottom: 8px;
-            }
-
-            .dbc-last-scan {
-              font-size: 12px;
-              margin-bottom: 8px;
-            }
-
-            .dbc-result {
-              padding: 10px;
-            }
-
-            .dbc-result h2 {
-              font-size: 16px;
-              margin-bottom: 8px;
-            }
-
-            .dbc-info-row {
-              padding: 6px 0;
-              font-size: 12px;
-            }
-
-            .dbc-asn-status,
-            .dbc-relation {
-              padding: 9px;
-              margin-top: 8px;
-              font-size: 12px;
-            }
-
-            .dbc-error {
-              padding: 9px;
-              font-size: 12px;
-            }
-          }
-        `}
-      </style>
-    </div>
+    </main>
   );
 };
-
-// ======================================================
-// COMPONENTE AUXILIAR
-// ======================================================
-
-type InfoRowProps = {
-  label: string;
-  value: string | number | null;
-};
-
-function InfoRow({ label, value }: InfoRowProps) {
-  return (
-    <div className="dbc-info-row">
-      <span className="dbc-info-label">{label}</span>
-
-      <span className="dbc-info-value">{value ?? "Sin registro"}</span>
-    </div>
-  );
-}
